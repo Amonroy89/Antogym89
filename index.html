@@ -281,7 +281,8 @@
         HISTORY: 'gymtrack_pro_history_v4',
         LAST_RECORDS: 'gymtrack_pro_records_v4',
         SETTINGS: 'gymtrack_pro_settings_v4',
-        UPGRADE_REMINDERS: 'gymtrack_pro_upgrades_v4'
+        UPGRADE_REMINDERS: 'gymtrack_pro_upgrades_v4',
+        CUSTOM_EXERCISES: 'gymtrack_pro_custom_exercises_v4'
       };
 
       /**
@@ -434,6 +435,7 @@
       const state = {
         currentTab: 'workout',
         routines: {},
+        customExercises: [],
         activeSplitId: 'ppl',
         activeDayId: 'ppl_push',
         routineEditDayIdx: 0,
@@ -502,6 +504,9 @@
           const rawUpgrades = safeStore.get(STORAGE_KEYS.UPGRADE_REMINDERS);
           state.upgradeReminders = rawUpgrades ? JSON.parse(rawUpgrades) : {};
 
+          const rawCustomEx = safeStore.get(STORAGE_KEYS.CUSTOM_EXERCISES);
+          state.customExercises = rawCustomEx ? JSON.parse(rawCustomEx) : [];
+
           const rawHistory = safeStore.get(STORAGE_KEYS.HISTORY);
           state.history = rawHistory ? JSON.parse(rawHistory) : [];
 
@@ -518,10 +523,59 @@
           }
         } catch (err) {
           state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
+          state.customExercises = [];
           state.history = [];
           state.lastRecords = {};
           state.upgradeReminders = {};
           buildSessionFromActiveDay();
+        }
+      }
+
+      function saveState() {
+        try {
+          safeStore.set(STORAGE_KEYS.ROUTINES, JSON.stringify(state.routines));
+          safeStore.set(STORAGE_KEYS.CUSTOM_EXERCISES, JSON.stringify(state.customExercises));
+          safeStore.set(STORAGE_KEYS.ACTIVE_SELECTION, JSON.stringify({
+            splitId: state.activeSplitId,
+            dayId: state.activeDayId
+          }));
+          safeStore.set(STORAGE_KEYS.SETTINGS, JSON.stringify({
+            weightStep: state.weightStep,
+            defaultRest: state.timer.defaultDuration
+          }));
+          safeStore.set(STORAGE_KEYS.LAST_RECORDS, JSON.stringify(state.lastRecords));
+          safeStore.set(STORAGE_KEYS.UPGRADE_REMINDERS, JSON.stringify(state.upgradeReminders));
+          safeStore.set(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+          if (state.activeSession) {
+            safeStore.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.activeSession));
+          }
+        } catch (err) {}
+      }
+
+      function getFullExerciseCatalog() {
+        const customMapped = (state.customExercises || []).map(c => ({ ...c, isCustom: true }));
+        const existingNames = new Set(customMapped.map(c => c.name.toLowerCase()));
+        const baseMapped = EXERCISE_CATALOG.filter(c => !existingNames.has(c.name.toLowerCase()));
+        return [...customMapped, ...baseMapped];
+      }
+
+      function upsertCustomExercise(exObj) {
+        if (!exObj || !exObj.name) return;
+        const cleanName = exObj.name.trim();
+        const isBase = EXERCISE_CATALOG.some(c => c.name.toLowerCase() === cleanName.toLowerCase());
+        const idx = state.customExercises.findIndex(c => c.name.toLowerCase() === cleanName.toLowerCase());
+        if (isBase && idx === -1) return;
+
+        const entry = {
+          name: cleanName,
+          muscle: exObj.muscle || inferMuscleGroup(cleanName),
+          restSec: parseInt(exObj.restSec, 10) || 90,
+          repRange: exObj.repRange || '8-12'
+        };
+        if (idx >= 0) {
+          state.customExercises[idx] = entry;
+        } else {
+          state.customExercises.unshift(entry);
         }
       }
 
@@ -827,7 +881,7 @@
       }
 
       function inferMuscleGroup(exName) {
-        const found = EXERCISE_CATALOG.find(c => c.name.toLowerCase() === exName.toLowerCase());
+        const found = getFullExerciseCatalog().find(c => c.name.toLowerCase() === exName.toLowerCase());
         if (found) return found.muscle;
         const low = exName.toLowerCase();
         if (low.includes('press') && (low.includes('banca') || low.includes('inclinado') || low.includes('pecho'))) return 'Pecho';
@@ -1606,8 +1660,9 @@
       }
 
       function renderExercisePickerModal() {
-        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos'];
-        const filtered = EXERCISE_CATALOG.filter(item => {
+        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos', 'Core'];
+        const catalog = getFullExerciseCatalog();
+        const filtered = catalog.filter(item => {
           const matchM = state.picker.muscle === 'Todos' || item.muscle === state.picker.muscle;
           const matchQ = !state.picker.query || item.name.toLowerCase().includes(state.picker.query.toLowerCase());
           return matchM && matchQ;
@@ -1630,14 +1685,24 @@
           </div>
 
           <div class="max-h-52 overflow-y-auto space-y-1.5 mb-3 pr-1">
-            ${filtered.map(item => `
-              <button type="button" data-action="pick-catalog-ex" data-name="${escapeAttr(item.name)}" data-muscle="${escapeAttr(item.muscle)}" data-rest="${item.restSec}" data-reps="${escapeAttr(item.repRange)}" class="w-full text-left p-3 rounded-xl bg-oled border border-borderSubtle hover:border-neon flex items-center justify-between gap-2 btn-tactile">
-                <div class="min-w-0 pointer-events-none">
-                  <div class="text-xs font-bold text-white truncate">${escapeAttr(item.name)}</div>
-                  <div class="text-[10px] text-zinc-400">${escapeAttr(item.muscle)} • ${escapeAttr(item.repRange)} reps • ${item.restSec}s</div>
-                </div>
-                <span class="text-neon font-extrabold text-sm shrink-0 pointer-events-none">+</span>
-              </button>
+            ${filtered.length === 0 ? `
+              <div class="text-center py-6 text-xs text-zinc-500">No se encontraron ejercicios con ese filtro.</div>
+            ` : filtered.map(item => `
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="pick-catalog-ex" data-name="${escapeAttr(item.name)}" data-muscle="${escapeAttr(item.muscle)}" data-rest="${item.restSec}" data-reps="${escapeAttr(item.repRange)}" class="flex-1 min-w-0 text-left p-3 rounded-xl bg-oled border ${item.isCustom ? 'border-iosBlue/40' : 'border-borderSubtle'} hover:border-neon flex items-center justify-between gap-2 btn-tactile">
+                  <div class="min-w-0 pointer-events-none">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-bold text-white truncate">${escapeAttr(item.name)}</span>
+                      ${item.isCustom ? '<span class="shrink-0 text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-iosBlue/20 text-iosBlue">Guardado</span>' : ''}
+                    </div>
+                    <div class="text-[10px] text-zinc-400 mt-0.5">${escapeAttr(item.muscle)} • ${escapeAttr(item.repRange)} reps • ${item.restSec}s</div>
+                  </div>
+                  <span class="text-neon font-extrabold text-sm shrink-0 pointer-events-none">+</span>
+                </button>
+                ${item.isCustom ? `
+                  <button type="button" data-action="delete-custom-catalog-ex" data-name="${escapeAttr(item.name)}" class="w-10 h-12 shrink-0 rounded-xl bg-red-950/30 border border-red-900/50 text-red-400 flex items-center justify-center text-xs font-bold btn-tactile" title="Borrar de mi base de datos">✕</button>
+                ` : ''}
+              </div>
             `).join('')}
           </div>
 
@@ -1895,6 +1960,13 @@
               s.reps = newReps;
             });
 
+            upsertCustomExercise({
+              name: newName,
+              muscle: ex.muscle,
+              restSec: ex.restSec,
+              repRange: newRepRange
+            });
+
             if (syncTemplate) {
               const split = state.routines[state.activeSession.splitId];
               const day = split && split.days.find(d => d.id === state.activeSession.dayId);
@@ -1920,7 +1992,7 @@
           case 'open-swap-modal': {
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const cur = state.activeSession.exercises[exIdx];
-            const alts = EXERCISE_CATALOG.filter(c => c.muscle === cur.muscle && c.name !== cur.name);
+            const alts = getFullExerciseCatalog().filter(c => c.muscle === cur.muscle && c.name !== cur.name);
             openModal(`
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-base font-extrabold text-white">Sustituir en Sesión</h3>
@@ -2346,6 +2418,7 @@
             ex.repRange = (document.getElementById('inp-edit-ex-reps').value || '').trim() || '8-12';
             ex.restSec = Math.max(15, parseInt(document.getElementById('inp-edit-ex-rest').value, 10) || 90);
             ex.notes = (document.getElementById('inp-edit-ex-notes').value || '').trim();
+            upsertCustomExercise(ex);
             saveState();
             if (state.activeDayId === day.id) buildSessionFromActiveDay();
             closeModal();
@@ -2422,6 +2495,15 @@
             state.picker.muscle = btn.dataset.muscle;
             renderExercisePickerModal();
             break;
+
+          case 'delete-custom-catalog-ex': {
+            const targetName = btn.dataset.name;
+            state.customExercises = state.customExercises.filter(c => c.name !== targetName);
+            saveState();
+            renderExercisePickerModal();
+            showToast('Eliminado de la base de datos');
+            break;
+          }
 
           case 'pick-catalog-ex': {
             const name = btn.dataset.name;
@@ -2535,6 +2617,12 @@
               showToast('Escribe un nombre');
               return;
             }
+            upsertCustomExercise({
+              name,
+              muscle,
+              restSec,
+              repRange
+            });
             if (state.picker.targetType === 'swap') {
               const ex = state.activeSession.exercises[state.picker.swapExIdx];
               ex.name = name;
@@ -2557,7 +2645,7 @@
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio guardado');
+            showToast('Guardado en tu base de datos');
             break;
           }
 
@@ -2643,7 +2731,7 @@
           }
 
           case 'export-json': {
-            const payload = JSON.stringify({ app: 'GymTrack Pro', exportedAt: new Date().toISOString(), routines: state.routines, history: state.history, lastRecords: state.lastRecords, upgradeReminders: state.upgradeReminders }, null, 2);
+            const payload = JSON.stringify({ app: 'GymTrack Pro', exportedAt: new Date().toISOString(), routines: state.routines, customExercises: state.customExercises, history: state.history, lastRecords: state.lastRecords, upgradeReminders: state.upgradeReminders }, null, 2);
             const blob = new Blob([payload], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2673,6 +2761,7 @@
             try {
               const parsed = JSON.parse((document.getElementById('inp-import-json').value || '').trim());
               if (parsed.routines) state.routines = parsed.routines;
+              if (parsed.customExercises) state.customExercises = parsed.customExercises;
               if (parsed.history) state.history = parsed.history;
               if (parsed.lastRecords) state.lastRecords = parsed.lastRecords;
               if (parsed.upgradeReminders) state.upgradeReminders = parsed.upgradeReminders;
