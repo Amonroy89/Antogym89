@@ -62,12 +62,10 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Respuesta táctil instantánea sin retraso de 300ms en iOS */
     button, input, select, textarea, [data-action] {
       touch-action: manipulation;
     }
 
-    /* Evitar zoom automático en Safari iOS asegurando >= 16px en campos de formulario */
     input[type="number"], input[type="text"], select, textarea {
       font-size: 16px !important;
     }
@@ -91,7 +89,6 @@
       padding-bottom: calc(175px + env(safe-area-inset-bottom));
     }
 
-    /* Modales cerrados no bloquean jamás la pantalla */
     #custom-modal {
       display: none;
       pointer-events: none;
@@ -101,12 +98,10 @@
       pointer-events: auto;
     }
 
-    /* Toast no bloquea toques */
     #toast-banner {
       pointer-events: none;
     }
 
-    /* Animación parpadeante fin de descanso */
     @keyframes pulseAlert {
       0%, 100% { background-color: #121214; border-color: #FF9F0A; box-shadow: 0 0 18px rgba(255, 159, 10, 0.35); }
       50% { background-color: #3a2004; border-color: #ffd60a; box-shadow: 0 0 28px rgba(255, 159, 10, 0.8); }
@@ -241,7 +236,7 @@
     </div>
   </nav>
 
-  <!-- MODAL GENÉRICO (Oculto con display:none y pointer-events:none cuando está cerrado) -->
+  <!-- MODAL GENÉRICO -->
   <div id="custom-modal" data-action="modal-backdrop" class="fixed inset-0 z-50 items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-4 pb-safe overflow-y-auto">
     <div id="custom-modal-box" class="w-full max-w-md bg-card border border-borderSubtle rounded-3xl p-5 shadow-2xl my-auto max-h-[85dvh] overflow-y-auto"></div>
   </div>
@@ -258,7 +253,7 @@
 
       /**
        * ==========================================================================
-       * 1. ALMACENAMIENTO SEGURO CON FALLBACK EN MEMORIA RAM (SANDBOX / SAFARI)
+       * 1. ALMACENAMIENTO SEGURO CON FALLBACK EN MEMORIA RAM
        * ==========================================================================
        */
       const memoryStorage = {};
@@ -275,19 +270,18 @@
           memoryStorage[key] = value;
           try {
             window.localStorage.setItem(key, value);
-          } catch (e) {
-            // Fallback silencioso a memoria RAM si el iframe o Safari privado bloquean localStorage
-          }
+          } catch (e) {}
         }
       };
 
       const STORAGE_KEYS = {
-        ROUTINES: 'gymtrack_pro_routines_v3',
-        ACTIVE_SELECTION: 'gymtrack_pro_selection_v3',
-        ACTIVE_SESSION: 'gymtrack_pro_session_v3',
-        HISTORY: 'gymtrack_pro_history_v3',
-        LAST_RECORDS: 'gymtrack_pro_records_v3',
-        SETTINGS: 'gymtrack_pro_settings_v3'
+        ROUTINES: 'gymtrack_pro_routines_v4',
+        ACTIVE_SELECTION: 'gymtrack_pro_selection_v4',
+        ACTIVE_SESSION: 'gymtrack_pro_session_v4',
+        HISTORY: 'gymtrack_pro_history_v4',
+        LAST_RECORDS: 'gymtrack_pro_records_v4',
+        SETTINGS: 'gymtrack_pro_settings_v4',
+        UPGRADE_REMINDERS: 'gymtrack_pro_upgrades_v4'
       };
 
       /**
@@ -447,6 +441,7 @@
         activeSession: null,
         history: [],
         lastRecords: {},
+        upgradeReminders: {},
         progressFilter: {
           muscle: 'Todos',
           search: '',
@@ -480,7 +475,10 @@
       function loadState() {
         try {
           const rawRoutines = safeStore.get(STORAGE_KEYS.ROUTINES);
-          state.routines = rawRoutines ? JSON.parse(rawRoutines) : JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
+          const parsedRoutines = rawRoutines ? JSON.parse(rawRoutines) : null;
+          state.routines = (parsedRoutines && parsedRoutines.ppl && parsedRoutines.ul)
+            ? parsedRoutines
+            : JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
 
           const rawSel = safeStore.get(STORAGE_KEYS.ACTIVE_SELECTION);
           if (rawSel) {
@@ -501,12 +499,20 @@
           const rawRecords = safeStore.get(STORAGE_KEYS.LAST_RECORDS);
           state.lastRecords = rawRecords ? JSON.parse(rawRecords) : {};
 
+          const rawUpgrades = safeStore.get(STORAGE_KEYS.UPGRADE_REMINDERS);
+          state.upgradeReminders = rawUpgrades ? JSON.parse(rawUpgrades) : {};
+
           const rawHistory = safeStore.get(STORAGE_KEYS.HISTORY);
           state.history = rawHistory ? JSON.parse(rawHistory) : [];
 
           const rawSession = safeStore.get(STORAGE_KEYS.ACTIVE_SESSION);
           if (rawSession) {
-            state.activeSession = JSON.parse(rawSession);
+            const parsedSes = JSON.parse(rawSession);
+            if (parsedSes && Array.isArray(parsedSes.exercises) && parsedSes.exercises.length > 0) {
+              state.activeSession = parsedSes;
+            } else {
+              buildSessionFromActiveDay();
+            }
           } else {
             buildSessionFromActiveDay();
           }
@@ -514,6 +520,7 @@
           state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
           state.history = [];
           state.lastRecords = {};
+          state.upgradeReminders = {};
           buildSessionFromActiveDay();
         }
       }
@@ -530,6 +537,7 @@
             defaultRest: state.timer.defaultDuration
           }));
           safeStore.set(STORAGE_KEYS.LAST_RECORDS, JSON.stringify(state.lastRecords));
+          safeStore.set(STORAGE_KEYS.UPGRADE_REMINDERS, JSON.stringify(state.upgradeReminders));
           safeStore.set(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
           if (state.activeSession) {
             safeStore.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.activeSession));
@@ -784,7 +792,7 @@
       }
 
       function calculateTotalVolume() {
-        if (!state.activeSession) return 0;
+        if (!state.activeSession || !Array.isArray(state.activeSession.exercises)) return 0;
         let total = 0;
         state.activeSession.exercises.forEach(ex => {
           ex.sets.forEach(s => {
@@ -881,7 +889,7 @@
 
       /**
        * ==========================================================================
-       * 8. RENDERIZADO DE VISTAS (SIN ONCLICK INLINE)
+       * 8. RENDERIZADO DE VISTAS
        * ==========================================================================
        */
       function escapeAttr(str) {
@@ -906,6 +914,7 @@
       function renderCurrentTab() {
         const container = document.getElementById('app-content');
         const subtitle = document.getElementById('header-subtitle');
+        if (!container) return;
 
         if (state.currentTab === 'workout') {
           subtitle.textContent = state.activeSession ? state.activeSession.dayName : 'Entrenar';
@@ -928,7 +937,10 @@
 
       /* ---------------- VISTA 1: ENTRENAR ---------------- */
       function renderWorkoutView() {
-        const split = state.routines[state.activeSplitId];
+        if (!state.activeSession || !Array.isArray(state.activeSession.exercises)) {
+          buildSessionFromActiveDay();
+        }
+        const split = state.routines[state.activeSplitId] || state.routines.ppl;
         const session = state.activeSession;
         let doneSets = 0;
         let totalSets = 0;
@@ -990,26 +1002,47 @@
           <div class="space-y-4">
             ${session.exercises.map((ex, exIdx) => {
               const lastRec = state.lastRecords[ex.name];
-              const lastText = lastRec ? `Últ: ${lastRec.weight}kg × ${lastRec.reps}` : `Obj: ${ex.repRange} reps`;
+              const lastText = lastRec ? `Últ: ${lastRec.weight}kg × ${lastRec.reps}` : `Base: ${ex.sets[0] ? ex.sets[0].weight : 20}kg`;
+              const hasUpgradeReminder = Boolean(state.upgradeReminders[ex.name]);
               return `
-                <div class="bg-card border border-borderSubtle rounded-2xl overflow-hidden">
+                <div class="bg-card border ${hasUpgradeReminder ? 'border-amberAlert/70' : 'border-borderSubtle'} rounded-2xl overflow-hidden">
                   <div class="p-3.5 border-b border-borderSubtle bg-cardSub/50">
+                    ${hasUpgradeReminder ? `
+                      <div class="mb-2.5 px-3 py-2 rounded-xl bg-amberAlert/15 border border-amberAlert/50 flex items-center justify-between gap-2">
+                        <div class="text-[11px] font-extrabold text-amberAlert flex items-center gap-1.5">
+                          <span>⚡</span>
+                          <span>¡Toca subir peso hoy! (+${state.weightStep} kg)</span>
+                        </div>
+                        <button type="button" data-action="apply-upgrade-weight" data-ex-idx="${exIdx}" class="px-2.5 py-1 rounded-lg bg-amberAlert text-black text-[11px] font-extrabold shrink-0 btn-tactile">
+                          Aplicar +${state.weightStep}kg
+                        </button>
+                      </div>
+                    ` : ''}
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
                           <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-oled border border-borderSubtle text-zinc-300">${escapeAttr(ex.muscle || 'General')}</span>
-                          <span class="text-[11px] text-zinc-400">Desc: ${ex.restSec}s</span>
+                          <span class="text-[11px] font-mono text-iosBlue font-bold">Obj: ${escapeAttr(ex.repRange || '8-12')} reps</span>
+                          <span class="text-[11px] text-zinc-400">• ${ex.restSec}s</span>
                         </div>
                         <h3 class="text-sm font-extrabold text-white leading-snug mt-1">${escapeAttr(ex.name)}</h3>
-                        <div class="mt-1">
+                        <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
                           <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-oled border border-borderSubtle text-neon font-bold">${lastText}</span>
+                          <button type="button" data-action="toggle-upgrade-reminder" data-ex-idx="${exIdx}" class="text-[11px] px-2.5 py-1 rounded-md border font-bold transition-all btn-tactile ${hasUpgradeReminder ? 'bg-amberAlert text-black border-amberAlert shadow-sm shadow-amberAlert/30' : 'bg-oled border-borderSubtle text-zinc-300 hover:border-amberAlert/60'}">
+                            ${hasUpgradeReminder ? '🔔 Subir peso (Activo)' : '↑ Subir peso próx.'}
+                          </button>
                         </div>
                       </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" data-action="open-swap-modal" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-iosBlue btn-tactile">
-                          ⇄ Cambiar
-                        </button>
-                        <button type="button" data-action="add-session-set" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-neon btn-tactile">
+                      <div class="flex flex-col items-end gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1">
+                          <button type="button" data-action="open-edit-session-ex" data-ex-idx="${exIdx}" class="px-2.5 py-2 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-zinc-200 btn-tactile" title="Editar nombre y repeticiones">
+                            ✎ Editar
+                          </button>
+                          <button type="button" data-action="open-swap-modal" data-ex-idx="${exIdx}" class="px-2.5 py-2 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-iosBlue btn-tactile" title="Cambiar ejercicio">
+                            ⇄
+                          </button>
+                        </div>
+                        <button type="button" data-action="add-session-set" data-ex-idx="${exIdx}" class="w-full px-2.5 py-1.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-neon btn-tactile">
                           + Serie
                         </button>
                       </div>
@@ -1019,35 +1052,35 @@
 
                   <div class="divide-y divide-borderSubtle/60">
                     ${ex.sets.map((set, setIdx) => `
-                      <div class="p-3 transition-colors ${set.completed ? 'bg-neon/10' : ''}">
-                        <div class="flex items-center justify-between gap-2">
-                          <div class="flex flex-col items-center justify-center w-8 shrink-0">
+                      <div class="p-2.5 sm:p-3 transition-colors ${set.completed ? 'bg-neon/10' : ''}">
+                        <div class="flex items-center justify-between gap-1.5 w-full">
+                          <div class="flex flex-col items-center justify-center w-6 shrink-0">
                             <span class="text-xs font-mono font-extrabold ${set.completed ? 'text-neon' : 'text-zinc-400'}">#${setIdx + 1}</span>
                             ${ex.sets.length > 1 ? `
-                              <button type="button" data-action="remove-session-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-1 text-xs text-zinc-500 hover:text-red-400 p-1.5 btn-tactile" aria-label="Quitar serie">✕</button>
+                              <button type="button" data-action="remove-session-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-0.5 text-[11px] text-zinc-500 hover:text-red-400 p-1 btn-tactile" aria-label="Quitar serie">✕</button>
                             ` : ''}
                           </div>
 
-                          <div class="flex-1 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1.5">
-                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-1">Peso (kg)</div>
-                            <div class="flex items-center justify-between gap-1">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="-${state.weightStep}" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">−</button>
-                              <input type="number" step="0.5" inputmode="decimal" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" value="${set.weight}" class="w-14 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="${state.weightStep}" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">+</button>
+                          <div class="flex-1 min-w-0 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1">
+                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Peso (kg)</div>
+                            <div class="flex items-center justify-between gap-0.5">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="-${state.weightStep}" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">−</button>
+                              <input type="number" step="0.5" inputmode="decimal" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" value="${set.weight}" class="w-full min-w-0 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="${state.weightStep}" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">+</button>
                             </div>
                           </div>
 
-                          <div class="flex-1 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1.5">
-                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-1">Reps</div>
-                            <div class="flex items-center justify-between gap-1">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="-1" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">−</button>
-                              <input type="number" inputmode="numeric" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" value="${set.reps}" class="w-11 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="1" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">+</button>
+                          <div class="flex-1 min-w-0 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1">
+                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Reps</div>
+                            <div class="flex items-center justify-between gap-0.5">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="-1" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">−</button>
+                              <input type="number" inputmode="numeric" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" value="${set.reps}" class="w-full min-w-0 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="1" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">+</button>
                             </div>
                           </div>
 
-                          <button type="button" data-action="toggle-set-complete" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="w-13 h-14 min-w-[52px] rounded-xl border-2 flex items-center justify-center transition-all btn-tactile ${set.completed ? 'bg-neon border-neon text-black shadow-md shadow-neon/30' : 'bg-oled border-zinc-700 text-zinc-600'}" aria-label="Completar serie">
-                            <svg class="w-7 h-7 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                          <button type="button" data-action="toggle-set-complete" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="w-11 h-12 shrink-0 rounded-xl border-2 flex items-center justify-center transition-all btn-tactile ${set.completed ? 'bg-neon border-neon text-black shadow-md shadow-neon/30' : 'bg-oled border-zinc-700 text-zinc-600'}" aria-label="Completar serie">
+                            <svg class="w-6 h-6 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                               <polyline points="20 6 9 17 4 12"/>
                             </svg>
                           </button>
@@ -1620,7 +1653,6 @@
        * ==========================================================================
        */
       document.addEventListener('click', function(e) {
-        // Cerrar modal si se pulsa fuera de la caja blanca/oscura
         if (e.target && e.target.id === 'custom-modal') {
           closeModal();
           return;
@@ -1770,6 +1802,118 @@
               saveState();
               renderCurrentTab();
             }
+            break;
+          }
+
+          case 'toggle-upgrade-reminder': {
+            const exIdx = parseInt(btn.dataset.exIdx, 10);
+            const ex = state.activeSession.exercises[exIdx];
+            if (state.upgradeReminders[ex.name]) {
+              delete state.upgradeReminders[ex.name];
+              showToast('Recordatorio desactivado');
+            } else {
+              state.upgradeReminders[ex.name] = true;
+              showToast('Recordatorio activado para la próxima');
+            }
+            saveState();
+            renderCurrentTab();
+            break;
+          }
+
+          case 'apply-upgrade-weight': {
+            const exIdx = parseInt(btn.dataset.exIdx, 10);
+            const ex = state.activeSession.exercises[exIdx];
+            const step = state.weightStep || 2.5;
+            ex.sets.forEach(s => {
+              s.weight = Math.max(0, Math.round(((parseFloat(s.weight) || 0) + step) * 100) / 100);
+            });
+            delete state.upgradeReminders[ex.name];
+            saveState();
+            renderCurrentTab();
+            showToast(`+${step} kg aplicados a todas las series`);
+            break;
+          }
+
+          case 'open-edit-session-ex': {
+            const exIdx = parseInt(btn.dataset.exIdx, 10);
+            const ex = state.activeSession.exercises[exIdx];
+            const currentRepsVal = ex.sets[0] ? ex.sets[0].reps : 10;
+            openModal(`
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-white">Editar Ejercicio</h3>
+                <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-cardSub text-zinc-300 flex items-center justify-center">✕</button>
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Nombre del ejercicio</label>
+                  <input id="inp-ses-ex-name" type="text" value="${escapeAttr(ex.name)}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3.5 py-3 text-white focus:border-neon focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Reps en las series</label>
+                    <input id="inp-ses-ex-reps-num" type="number" min="1" max="100" value="${currentRepsVal}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Rango objetivo</label>
+                    <input id="inp-ses-ex-reprange" type="text" value="${escapeAttr(ex.repRange || '8-12')}" placeholder="Ej. 8-12" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
+                  </div>
+                </div>
+                <label class="flex items-center gap-2.5 bg-oled border border-borderSubtle rounded-xl p-3 cursor-pointer">
+                  <input id="chk-ses-ex-sync" type="checkbox" checked class="w-5 h-5 accent-[#34C759]">
+                  <span class="text-xs text-zinc-200 font-medium">Actualizar también en la rutina guardada</span>
+                </label>
+                <button type="button" data-action="save-edit-session-ex" data-ex-idx="${exIdx}" class="w-full mt-2 py-3.5 rounded-xl bg-neon text-black text-sm font-extrabold btn-tactile">
+                  Guardar Cambios
+                </button>
+              </div>
+            `);
+            break;
+          }
+
+          case 'save-edit-session-ex': {
+            const exIdx = parseInt(btn.dataset.exIdx, 10);
+            const ex = state.activeSession.exercises[exIdx];
+            const oldName = ex.name;
+            const newName = (document.getElementById('inp-ses-ex-name').value || '').trim();
+            const newReps = Math.max(1, parseInt(document.getElementById('inp-ses-ex-reps-num').value, 10) || 10);
+            const newRepRange = (document.getElementById('inp-ses-ex-reprange').value || '').trim() || String(newReps);
+            const syncTemplate = document.getElementById('chk-ses-ex-sync').checked;
+
+            if (!newName) {
+              showToast('Escribe un nombre válido');
+              return;
+            }
+
+            if (oldName !== newName && state.upgradeReminders[oldName]) {
+              state.upgradeReminders[newName] = true;
+              delete state.upgradeReminders[oldName];
+            }
+
+            ex.name = newName;
+            ex.repRange = newRepRange;
+            ex.sets.forEach(s => {
+              s.reps = newReps;
+            });
+
+            if (syncTemplate) {
+              const split = state.routines[state.activeSession.splitId];
+              const day = split && split.days.find(d => d.id === state.activeSession.dayId);
+              if (day) {
+                const tplEx = day.exercises.find(item => item.id === ex.id || item.name === oldName);
+                if (tplEx) {
+                  tplEx.name = newName;
+                  tplEx.repRange = newRepRange;
+                  tplEx.defaultReps = newReps;
+                }
+              }
+            } else {
+              state.activeSession.modifiedFromTemplate = true;
+            }
+
+            saveState();
+            closeModal();
+            renderCurrentTab();
+            showToast('Ejercicio actualizado');
             break;
           }
 
@@ -2499,7 +2643,7 @@
           }
 
           case 'export-json': {
-            const payload = JSON.stringify({ app: 'GymTrack Pro', exportedAt: new Date().toISOString(), routines: state.routines, history: state.history, lastRecords: state.lastRecords }, null, 2);
+            const payload = JSON.stringify({ app: 'GymTrack Pro', exportedAt: new Date().toISOString(), routines: state.routines, history: state.history, lastRecords: state.lastRecords, upgradeReminders: state.upgradeReminders }, null, 2);
             const blob = new Blob([payload], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2531,6 +2675,7 @@
               if (parsed.routines) state.routines = parsed.routines;
               if (parsed.history) state.history = parsed.history;
               if (parsed.lastRecords) state.lastRecords = parsed.lastRecords;
+              if (parsed.upgradeReminders) state.upgradeReminders = parsed.upgradeReminders;
               buildSessionFromActiveDay();
               saveState();
               closeModal();
@@ -2543,7 +2688,6 @@
         }
       });
 
-      // Delegación global para inputs de texto/números en vivo
       document.addEventListener('input', function(e) {
         const el = e.target;
         if (!el || !el.dataset.input) return;
@@ -2582,7 +2726,6 @@
         }
       });
 
-      // Delegación global para selectores (<select>)
       document.addEventListener('change', function(e) {
         const el = e.target;
         if (!el || !el.dataset.change) return;
