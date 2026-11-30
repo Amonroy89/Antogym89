@@ -2593,7 +2593,7 @@
 
           case 'delete-custom-catalog-ex': {
             const targetName = btn.dataset.name;
-            state.customExercises = state.customExercises.filter(c => c.name !== targetName);
+            state.customExercises = (state.customExercises || []).filter(c => c.name !== targetName);
             saveState();
             renderExercisePickerModal();
             showToast('Eliminado de la base de datos');
@@ -2713,12 +2713,9 @@
               showToast('Escribe un nombre');
               return;
             }
-            upsertCustomExercise({
-              name,
-              muscle,
-              restSec,
-              repRange
-            });
+            if (typeof upsertCustomExercise === 'function') {
+              upsertCustomExercise({ name, muscle, restSec, repRange });
+            }
             if (state.picker.targetType === 'swap') {
               const ex = state.activeSession.exercises[state.picker.swapExIdx];
               ex.name = name;
