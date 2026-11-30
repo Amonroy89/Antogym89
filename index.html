@@ -176,16 +176,16 @@
           </button>
           <div>
             <div class="flex items-center gap-1.5">
-              <span id="timer-status-label" class="text-[10px] uppercase font-bold tracking-wider text-zinc-400">Listo (90s)</span>
+              <span id="timer-status-label" class="text-[10px] uppercase font-bold tracking-wider text-zinc-400">Listo (120s)</span>
               <button type="button" data-action="timer-presets" class="text-[10px] bg-iosBlue/20 text-iosBlue px-2 py-0.5 rounded-md border border-iosBlue/40 font-bold btn-tactile">Presets</button>
             </div>
-            <div id="timer-display" class="text-2xl font-mono font-extrabold text-white leading-none mt-0.5">01:30</div>
+            <div id="timer-display" class="text-2xl font-mono font-extrabold text-white leading-none mt-0.5">02:00</div>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5">
-          <button type="button" data-action="timer-adjust" data-delta="-15" class="h-11 px-2.5 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-zinc-200 btn-tactile">-15s</button>
-          <button type="button" data-action="timer-adjust" data-delta="15" class="h-11 px-2.5 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-zinc-200 btn-tactile">+15s</button>
+          <button type="button" data-action="timer-reset-idle" class="h-11 px-3 rounded-xl bg-cardSub border border-borderSubtle text-xs font-extrabold text-zinc-200 btn-tactile" title="Resetear a 120s sin iniciar cuenta atrás">↺ 120s</button>
+          <button type="button" data-action="timer-edit-custom" class="h-11 px-3 rounded-xl bg-iosBlue/15 border border-iosBlue/40 text-xs font-extrabold text-iosBlue btn-tactile" title="Modificar tiempo">✎ Modificar</button>
           <button type="button" data-action="timer-skip" class="h-11 px-3 rounded-xl bg-amberAlert/15 border border-amberAlert/40 text-xs font-bold text-amberAlert btn-tactile">Saltar</button>
         </div>
       </div>
@@ -467,9 +467,9 @@
           query: ''
         },
         timer: {
-          defaultDuration: 90,
-          remaining: 90,
-          total: 90,
+          defaultDuration: 120,
+          remaining: 120,
+          total: 120,
           isRunning: false,
           isFinished: false,
           intervalId: null
@@ -514,7 +514,7 @@
           if (rawSettings) {
             const cfg = JSON.parse(rawSettings);
             state.weightStep = cfg.weightStep || 2.5;
-            state.timer.defaultDuration = cfg.defaultRest || 90;
+            state.timer.defaultDuration = cfg.defaultRest || 120;
             state.timer.remaining = state.timer.defaultDuration;
             state.timer.total = state.timer.defaultDuration;
           }
@@ -813,6 +813,27 @@
         state.timer.isFinished = false;
         state.timer.remaining = state.timer.defaultDuration;
         state.timer.total = state.timer.defaultDuration;
+        updateTimerUI();
+      }
+
+      function resetRestTimerIdle() {
+        if (state.timer.intervalId) clearInterval(state.timer.intervalId);
+        state.timer.isRunning = false;
+        state.timer.isFinished = false;
+        state.timer.defaultDuration = 120;
+        state.timer.remaining = 120;
+        state.timer.total = 120;
+        saveState();
+        updateTimerUI();
+      }
+
+      function setCustomTimerSeconds(seconds) {
+        const cleanSec = Math.max(5, Math.min(900, parseInt(seconds, 10) || 120));
+        if (state.timer.intervalId) clearInterval(state.timer.intervalId);
+        state.timer.isRunning = false;
+        state.timer.isFinished = false;
+        state.timer.remaining = cleanSec;
+        state.timer.total = cleanSec;
         updateTimerUI();
       }
 
@@ -1767,9 +1788,49 @@
           case 'timer-toggle':
             toggleTimerPause();
             break;
-          case 'timer-adjust':
-            adjustRestTimer(parseInt(btn.dataset.delta, 10));
+          case 'timer-reset-idle':
+            resetRestTimerIdle();
+            showToast('Reiniciado a 120s');
             break;
+          case 'timer-edit-custom':
+            openModal(`
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-white">Modificar Temporizador</h3>
+                <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-cardSub text-zinc-300 flex items-center justify-center">✕</button>
+              </div>
+              <p class="text-xs text-zinc-400 mb-3">Indica los segundos que quieres poner ahora mismo (o guárdalo como predeterminado):</p>
+              <div class="bg-oled border border-borderSubtle rounded-2xl p-3.5 mb-4">
+                <label for="inp-direct-timer-sec" class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Segundos</label>
+                <input id="inp-direct-timer-sec" type="number" min="5" max="900" step="5" value="${state.timer.remaining}" class="w-full bg-card border border-borderSubtle rounded-xl px-3 py-3 text-center font-mono text-xl font-extrabold text-white focus:border-neon focus:outline-none">
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-action="apply-direct-timer-sec" class="py-3.5 rounded-xl bg-iosBlue text-white text-xs font-extrabold btn-tactile">
+                  Poner ahora
+                </button>
+                <button type="button" data-action="save-direct-timer-default" class="py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">
+                  Fijar predeterminado
+                </button>
+              </div>
+            `);
+            break;
+          case 'apply-direct-timer-sec': {
+            const inp = document.getElementById('inp-direct-timer-sec');
+            const sec = Math.max(5, Math.min(900, parseInt(inp ? inp.value : state.timer.remaining, 10) || 120));
+            setCustomTimerSeconds(sec);
+            closeModal();
+            showToast(`Tiempo puesto en ${sec}s`);
+            break;
+          }
+          case 'save-direct-timer-default': {
+            const inp = document.getElementById('inp-direct-timer-sec');
+            const sec = Math.max(5, Math.min(900, parseInt(inp ? inp.value : state.timer.defaultDuration, 10) || 120));
+            state.timer.defaultDuration = sec;
+            setCustomTimerSeconds(sec);
+            saveState();
+            closeModal();
+            showToast(`Predeterminado: ${sec}s`);
+            break;
+          }
           case 'timer-skip':
             skipRestTimer();
             break;
@@ -1786,6 +1847,13 @@
                   </button>
                 `).join('')}
               </div>
+              <div class="bg-oled border border-borderSubtle rounded-2xl p-3 mb-3">
+                <label for="inp-custom-rest-sec" class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Predeterminado exacto (segundos)</label>
+                <div class="flex items-center gap-2">
+                  <input id="inp-custom-rest-sec" type="number" min="5" max="900" step="5" value="${state.timer.defaultDuration}" class="flex-1 bg-card border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono font-bold text-white focus:border-neon focus:outline-none">
+                  <button type="button" data-action="save-custom-rest-sec" class="px-4 py-2.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Guardar</button>
+                </div>
+              </div>
               <button type="button" data-action="test-beep" class="w-full py-3 rounded-xl bg-cardSub border border-borderSubtle text-xs font-bold text-zinc-200 btn-tactile">
                 🔊 Probar alerta sonora
               </button>
@@ -1798,6 +1866,16 @@
             closeModal();
             startRestTimer(sec);
             showToast(`Descanso: ${sec}s`);
+            break;
+          }
+          case 'save-custom-rest-sec': {
+            const inp = document.getElementById('inp-custom-rest-sec');
+            const sec = Math.max(5, Math.min(900, parseInt(inp ? inp.value : state.timer.defaultDuration, 10) || 90));
+            state.timer.defaultDuration = sec;
+            saveState();
+            closeModal();
+            resetRestTimerIdle();
+            showToast(`Predeterminado: ${sec}s`);
             break;
           }
           case 'test-beep':
