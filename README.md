@@ -1,2 +1,0 @@
-# Antogym89
-Gym
