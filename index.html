@@ -312,11 +312,14 @@
         { name: 'Elevaciones Laterales con Mancuernas', muscle: 'Hombro', restSec: 75, repRange: '12-15' },
         { name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', restSec: 60, repRange: '12-15' },
         { name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', restSec: 75, repRange: '12-15' },
-        { name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Brazos', restSec: 75, repRange: '10-15' },
-        { name: 'Press Francés con Barra Z', muscle: 'Brazos', restSec: 90, repRange: '8-12' },
-        { name: 'Curl de Bíceps con Barra Z', muscle: 'Brazos', restSec: 75, repRange: '8-12' },
-        { name: 'Curl Martillo con Mancuernas', muscle: 'Brazos', restSec: 75, repRange: '10-12' },
-        { name: 'Curl Predicador en Máquina o Banco', muscle: 'Brazos', restSec: 75, repRange: '10-14' }
+        { name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Tríceps', restSec: 75, repRange: '10-15' },
+        { name: 'Press Francés con Barra Z', muscle: 'Tríceps', restSec: 90, repRange: '8-12' },
+        { name: 'Extensión de Tríceps Trasnuca en Polea', muscle: 'Tríceps', restSec: 75, repRange: '10-14' },
+        { name: 'Fondos en Máquina o Banco para Tríceps', muscle: 'Tríceps', restSec: 90, repRange: '10-12' },
+        { name: 'Curl de Bíceps con Barra Z', muscle: 'Bíceps', restSec: 75, repRange: '8-12' },
+        { name: 'Curl Martillo con Mancuernas', muscle: 'Bíceps', restSec: 75, repRange: '10-12' },
+        { name: 'Curl Predicador en Máquina o Banco', muscle: 'Bíceps', restSec: 75, repRange: '10-14' },
+        { name: 'Curl Inclinado con Mancuernas', muscle: 'Bíceps', restSec: 75, repRange: '10-12' }
       ];
 
       const DEFAULT_ROUTINES = {
@@ -334,7 +337,19 @@
                 { id: 'ex_2', name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 26, defaultReps: 10, notes: 'Banco a 30°, estiramiento profundo.' },
                 { id: 'ex_3', name: 'Press Militar en Máquina / Multipower', muscle: 'Hombro', targetSets: 3, repRange: '8-12', restSec: 120, defaultWeight: 45, defaultReps: 10, notes: 'Core firme, sin arquear lumbar.' },
                 { id: 'ex_4', name: 'Elevaciones Laterales con Mancuernas', muscle: 'Hombro', targetSets: 4, repRange: '12-15', restSec: 75, defaultWeight: 12, defaultReps: 14, notes: 'Subir en plano escapular.' },
-                { id: 'ex_5', name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Brazos', targetSets: 3, repRange: '10-15', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'Codos fijos pegados al torso.' }
+                { id: 'ex_5', name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Tríceps', targetSets: 3, repRange: '10-15', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'Codos fijos pegados al torso.' }
+              ]
+            },
+            {
+              id: 'ppl_pull',
+              name: 'Tirón (Pull)',
+              focus: 'Espalda, Deltoides Posterior y Bíceps',
+              exercises: [
+                { id: 'ex_6', name: 'Jalón al Pecho en Polea (Agarre Neutro)', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: 'Llevar codos hacia la cadera.' },
+                { id: 'ex_7', name: 'Remo con Barra o Pecho Apoyado', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 55, defaultReps: 9, notes: 'Apretar escápulas 1s arriba.' },
+                { id: 'ex_8', name: 'Remo Gironda en Polea Baja', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 50, defaultReps: 12, notes: 'Estirar dorsal en cada rep.' },
+                { id: 'ex_9', name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 20, defaultReps: 15, notes: 'Rotación externa al final.' },
+                { id: 'ex_10', name: 'Curl de Bíceps con Barra Z', muscle: 'Bíceps', targetSets: 3, repRange: '8-12', restSec: 75, defaultWeight: 30, defaultReps: 10, notes: 'Excéntrica controlada de 2-3s.' }
               ]
             },
             {
@@ -377,7 +392,7 @@
                 { id: 'ex_17', name: 'Remo Pendlay o Remo con Barra', muscle: 'Espalda', targetSets: 4, repRange: '6-8', restSec: 150, defaultWeight: 65, defaultReps: 7, notes: 'Tirón explosivo.' },
                 { id: 'ex_18', name: 'Press Militar con Mancuernas Sentado', muscle: 'Hombro', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 22, defaultReps: 9, notes: 'Codos ligeramente adelantados.' },
                 { id: 'ex_19', name: 'Dominadas Lastradas o Jalón Prono', muscle: 'Espalda', targetSets: 3, repRange: '6-10', restSec: 120, defaultWeight: 65, defaultReps: 8, notes: 'Rango completo.' },
-                { id: 'ex_20', name: 'Press Francés con Barra Z', muscle: 'Brazos', targetSets: 3, repRange: '8-12', restSec: 90, defaultWeight: 28, defaultReps: 10, notes: 'Énfasis en cabeza larga.' }
+                { id: 'ex_20', name: 'Press Francés con Barra Z', muscle: 'Tríceps', targetSets: 3, repRange: '8-12', restSec: 90, defaultWeight: 28, defaultReps: 10, notes: 'Énfasis en cabeza larga.' }
               ]
             },
             {
@@ -401,7 +416,7 @@
                 { id: 'ex_27', name: 'Jalón Unilateral en Polea', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 32, defaultReps: 11, notes: 'Alinear cable con el brazo.' },
                 { id: 'ex_28', name: 'Cruces en Polea Alta (Aperturas)', muscle: 'Pecho', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 18, defaultReps: 14, notes: 'Juntar manos al frente.' },
                 { id: 'ex_29', name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', targetSets: 4, repRange: '12-15', restSec: 60, defaultWeight: 10, defaultReps: 15, notes: 'Tensión constante.' },
-                { id: 'ex_30', name: 'Curl Predicador en Máquina o Banco', muscle: 'Brazos', targetSets: 3, repRange: '10-14', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'No bloquear codos.' }
+                { id: 'ex_30', name: 'Curl Predicador en Máquina o Banco', muscle: 'Bíceps', targetSets: 3, repRange: '10-14', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'No bloquear codos.' }
               ]
             },
             {
@@ -475,6 +490,19 @@
             ? parsedRoutines
             : JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
 
+          // Migrar etiqueta antigua "Brazos" a "Bíceps" o "Tríceps" en rutinas guardadas
+          ['ppl', 'ul'].forEach(splitKey => {
+            if (state.routines[splitKey] && Array.isArray(state.routines[splitKey].days)) {
+              state.routines[splitKey].days.forEach(d => {
+                (d.exercises || []).forEach(ex => {
+                  if (ex.muscle === 'Brazos') {
+                    ex.muscle = inferMuscleGroup(ex.name);
+                  }
+                });
+              });
+            }
+          });
+
           const rawSel = safeStore.get(STORAGE_KEYS.ACTIVE_SELECTION);
           if (rawSel) {
             const sel = JSON.parse(rawSel);
@@ -507,6 +535,9 @@
           if (rawSession) {
             const parsedSes = JSON.parse(rawSession);
             if (parsedSes && Array.isArray(parsedSes.exercises) && parsedSes.exercises.length > 0) {
+              parsedSes.exercises.forEach(ex => {
+                if (ex.muscle === 'Brazos') ex.muscle = inferMuscleGroup(ex.name);
+              });
               state.activeSession = parsedSes;
             } else {
               buildSessionFromActiveDay();
@@ -875,13 +906,14 @@
 
       function inferMuscleGroup(exName) {
         const found = getFullExerciseCatalog().find(c => c.name.toLowerCase() === exName.toLowerCase());
-        if (found) return found.muscle;
+        if (found && found.muscle !== 'Brazos') return found.muscle;
         const low = exName.toLowerCase();
+        if (low.includes('tríceps') || low.includes('triceps') || low.includes('francés') || low.includes('frances') || low.includes('trasnuca') || low.includes('patada') || low.includes('fondos')) return 'Tríceps';
+        if (low.includes('bíceps') || low.includes('biceps') || low.includes('curl') || low.includes('martillo') || low.includes('predicador') || low.includes('concentrado')) return 'Bíceps';
         if (low.includes('press') && (low.includes('banca') || low.includes('inclinado') || low.includes('pecho'))) return 'Pecho';
         if (low.includes('jalón') || low.includes('remo') || low.includes('dominada')) return 'Espalda';
         if (low.includes('sentadilla') || low.includes('prensa') || low.includes('cuádriceps') || low.includes('femoral') || low.includes('muerto') || low.includes('talones') || low.includes('zancada')) return 'Pierna';
         if (low.includes('militar') || low.includes('lateral') || low.includes('face') || low.includes('hombro')) return 'Hombro';
-        if (low.includes('curl') || low.includes('tríceps') || low.includes('francés')) return 'Brazos';
         return 'General';
       }
 
@@ -1258,7 +1290,8 @@
         state.history.forEach(session => {
           session.exercises.forEach(ex => {
             if (!uniqueMap.has(ex.name)) {
-              uniqueMap.set(ex.name, ex.muscle || inferMuscleGroup(ex.name));
+              const m = (!ex.muscle || ex.muscle === 'Brazos') ? inferMuscleGroup(ex.name) : ex.muscle;
+              uniqueMap.set(ex.name, m);
             }
           });
         });
@@ -1281,7 +1314,7 @@
           `;
         }
 
-        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos'];
+        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps'];
         const filtered = allRecorded.filter(item => {
           const matchM = state.progressFilter.muscle === 'Todos' || item.muscle === state.progressFilter.muscle;
           const matchQ = !state.progressFilter.search || item.name.toLowerCase().includes(state.progressFilter.search.toLowerCase());
@@ -1650,8 +1683,11 @@
       }
 
       function renderExercisePickerModal() {
-        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos', 'Core'];
-        const catalog = getFullExerciseCatalog();
+        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps', 'Core'];
+        const catalog = getFullExerciseCatalog().map(item => ({
+          ...item,
+          muscle: item.muscle === 'Brazos' ? inferMuscleGroup(item.name) : item.muscle
+        }));
         const filtered = catalog.filter(item => {
           const matchM = state.picker.muscle === 'Todos' || item.muscle === state.picker.muscle;
           const matchQ = !state.picker.query || item.name.toLowerCase().includes(state.picker.query.toLowerCase());
@@ -2345,7 +2381,8 @@
             const dayIdx = parseInt(btn.dataset.dayIdx, 10);
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const ex = state.routines[state.activeSplitId].days[dayIdx].exercises[exIdx];
-            const muscles = ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos', 'Core'];
+            const muscles = ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps', 'Core'];
+            const currentMuscle = ex.muscle === 'Brazos' ? inferMuscleGroup(ex.name) : (ex.muscle || 'General');
             openModal(`
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-extrabold text-white">Editar Ejercicio</h3>
@@ -2360,7 +2397,7 @@
                   <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Grupo Muscular</label>
                     <select id="inp-edit-ex-muscle" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-3 text-white">
-                      ${muscles.map(m => `<option value="${m}" ${(ex.muscle || 'General') === m ? 'selected' : ''}>${m}</option>`).join('')}
+                      ${muscles.map(m => `<option value="${m}" ${currentMuscle === m ? 'selected' : ''}>${m}</option>`).join('')}
                     </select>
                   </div>
                   <div>
@@ -2571,7 +2608,8 @@
                       <option value="Espalda">Espalda</option>
                       <option value="Pierna">Pierna</option>
                       <option value="Hombro">Hombro</option>
-                      <option value="Brazos">Brazos</option>
+                      <option value="Bíceps">Bíceps</option>
+                      <option value="Tríceps">Tríceps</option>
                       <option value="Core">Core</option>
                     </select>
                   </div>
