@@ -151,10 +151,6 @@
       <!-- Métricas en vivo -->
       <div class="flex items-center gap-2 shrink-0">
         <div class="bg-card border border-borderSubtle rounded-xl px-2.5 py-1.5 text-right">
-          <div class="text-[9px] uppercase tracking-wider text-zinc-400 font-bold">Volumen</div>
-          <div id="live-volume" class="text-xs font-mono font-extrabold text-neon">0 kg</div>
-        </div>
-        <div class="bg-card border border-borderSubtle rounded-xl px-2.5 py-1.5 text-right">
           <div class="text-[9px] uppercase tracking-wider text-zinc-400 font-bold">Tiempo</div>
           <div id="live-duration" class="text-xs font-mono font-extrabold text-white">00:00</div>
         </div>
@@ -177,7 +173,6 @@
           <div>
             <div class="flex items-center gap-1.5">
               <span id="timer-status-label" class="text-[10px] uppercase font-bold tracking-wider text-zinc-400">Listo (120s)</span>
-              <button type="button" data-action="timer-presets" class="text-[10px] bg-iosBlue/20 text-iosBlue px-2 py-0.5 rounded-md border border-iosBlue/40 font-bold btn-tactile">Presets</button>
             </div>
             <div id="timer-display" class="text-2xl font-mono font-extrabold text-white leading-none mt-0.5">02:00</div>
           </div>
@@ -186,7 +181,6 @@
         <div class="flex items-center gap-1.5">
           <button type="button" data-action="timer-reset-idle" class="h-11 px-3 rounded-xl bg-cardSub border border-borderSubtle text-xs font-extrabold text-zinc-200 btn-tactile" title="Resetear a 120s sin iniciar cuenta atrás">↺ 120s</button>
           <button type="button" data-action="timer-edit-custom" class="h-11 px-3 rounded-xl bg-iosBlue/15 border border-iosBlue/40 text-xs font-extrabold text-iosBlue btn-tactile" title="Modificar tiempo">✎ Modificar</button>
-          <button type="button" data-action="timer-skip" class="h-11 px-3 rounded-xl bg-amberAlert/15 border border-amberAlert/40 text-xs font-bold text-amberAlert btn-tactile">Saltar</button>
         </div>
       </div>
 
@@ -904,11 +898,7 @@
       }
 
       function updateLiveMetrics() {
-        const volEl = document.getElementById('live-volume');
         const durEl = document.getElementById('live-duration');
-        if (volEl) {
-          volEl.textContent = `${calculateTotalVolume().toLocaleString('es-ES')} kg`;
-        }
         if (durEl && state.activeSession) {
           const elapsed = Math.max(0, Math.floor((Date.now() - state.activeSession.startedAt) / 1000));
           const m = Math.floor(elapsed / 60);
