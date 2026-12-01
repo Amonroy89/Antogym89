@@ -480,7 +480,38 @@
         ['ppl', 'ul'].forEach(key => {
           const item = candidate[key];
           if (item && typeof item === 'object' && Array.isArray(item.days) && item.days.length > 0) {
-            const validDays = item.days.filter(d => d && typeof d === 'object' && Array.isArray(d.exercises) && d.exercises.length > 0);
+            const validDays = item.days
+              .filter(d => d && typeof d === 'object')
+              .map((d, dIdx) => ({
+                id: String(d.id || `${key}_day_${dIdx + 1}`),
+                name: String(d.name || `Día ${dIdx + 1}`),
+                focus: String(d.focus || 'Entrenamiento personalizado'),
+                exercises: Array.isArray(d.exercises) && d.exercises.length > 0
+                  ? d.exercises
+                      .filter(ex => ex && typeof ex === 'object')
+                      .map((ex, exIdx) => ({
+                        id: String(ex.id || `${key}_ex_${dIdx + 1}_${exIdx + 1}`),
+                        name: String(ex.name || `Ejercicio ${exIdx + 1}`),
+                        muscle: String(ex.muscle || inferMuscleGroup(String(ex.name || ''))),
+                        targetSets: Math.max(1, parseInt(ex.targetSets, 10) || 3),
+                        repRange: String(ex.repRange || '8-12'),
+                        restSec: Math.max(15, parseInt(ex.restSec, 10) || 90),
+                        defaultWeight: Math.max(0, parseDecimalInput(ex.defaultWeight ?? 20)),
+                        defaultReps: Math.max(1, parseInt(ex.defaultReps, 10) || 10),
+                        notes: String(ex.notes || '')
+                      }))
+                  : [{
+                      id: `${key}_ex_${dIdx + 1}_1`,
+                      name: 'Press de Banca Plano (Barra)',
+                      muscle: 'Pecho',
+                      targetSets: 3,
+                      repRange: '8-10',
+                      restSec: 120,
+                      defaultWeight: 60,
+                      defaultReps: 10,
+                      notes: ''
+                    }]
+              }));
             out[key] = validDays.length > 0 ? {
               id: key,
               name: String(item.name || fallback[key].name),
@@ -494,55 +525,83 @@
         return out;
       }
 
-      function loadState() {
+      function normalizeHistoryEntry(entry, idx) {
+        if (!entry || typeof entry !== 'object') return null;
+        const rawExercises = Array.isArray(entry.exercises) ? entry.exercises : [];
+        const exercises = rawExercises
+          .filter(ex => ex && typeof ex === 'object')
+          .map((ex, exIdx) => {
+            const name = String(ex.name || ex.exercise || `Ejercicio ${exIdx + 1}`).trim();
+            const rawSets = Array.isArray(ex.sets) ? ex.sets : [];
+            const sets = rawSets
+              .filter(s => s && typeof s === 'object')
+              .map(s => ({
+                weight: Math.max(0, parseDecimalInput(s.weight ?? s.kg ?? 0)),
+                reps: Math.max(0, parseInt(s.reps ?? s.repetitions ?? 0, 10) || 0)
+              }));
+            return {
+              name,
+              muscle: String(ex.muscle || inferMuscleGroup(name)),
+              sets
+            };
+          })
+          .filter(ex => ex.sets.length > 0);
+
+        if (exercises.length === 0) return null;
+
+        const computedSets = exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
+        const computedVolume = Math.round(exercises.reduce((acc, ex) => (
+          acc + ex.sets.reduce((sAcc, s) => sAcc + (parseDecimalInput(s.weight) * (parseInt(s.reps, 10) || 0)), 0)
+        ), 0) * 10) / 10;
+
+        const parsedDate = entry.date ? new Date(entry.date) : new Date();
+        const isoDate = Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
+
+        return {
+          id: String(entry.id || `hist_imp_${Date.now()}_${idx}`),
+          date: isoDate,
+          splitName: String(entry.splitName || entry.split || 'PPL'),
+          dayName: String(entry.dayName || entry.day || entry.title || 'Sesión importada'),
+          durationSec: Math.max(0, parseInt(entry.durationSec ?? entry.duration ?? 0, 10) || 0),
+          totalVolume: Number.isFinite(parseDecimalInput(entry.totalVolume)) && entry.totalVolume !== undefined
+            ? Math.max(0, parseDecimalInput(entry.totalVolume))
+            : computedVolume,
+          totalSets: Math.max(1, parseInt(entry.totalSets, 10) || computedSets),
+          exercises
+        };
+      }
+
+      function parseJsonFlexible(rawText) {
+        let clean = String(rawText || '')
+          .replace(/^\uFEFF/, '')
+          .replace(/[“”]/g, '"')
+          .replace(/[‘’]/g, "'")
+          .trim();
+
+        if (!clean) {
+          throw new Error('Texto vacío');
+        }
+
+        // Si el usuario pegó un bloque con ```json ... ``` lo limpiamos
+        if (clean.startsWith('```')) {
+          clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        }
+
+        // Si pegó "exportar json" o algo con texto antes/después del objeto o array principal
         try {
-          const rawRoutines = safeStore.get(STORAGE_KEYS.ROUTINES);
-          const parsedRoutines = rawRoutines ? JSON.parse(rawRoutines) : null;
-          state.routines = sanitizeRoutines(parsedRoutines) || JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
-
-          const rawSel = safeStore.get(STORAGE_KEYS.ACTIVE_SELECTION);
-          if (rawSel) {
-            const sel = JSON.parse(rawSel);
-            state.activeSplitId = sel.splitId && state.routines[sel.splitId] ? sel.splitId : 'ppl';
-            const splitDays = state.routines[state.activeSplitId].days;
-            state.activeDayId = splitDays.some(d => d.id === sel.dayId) ? sel.dayId : splitDays[0].id;
-          } else {
-            state.activeSplitId = 'ppl';
-            state.activeDayId = state.routines.ppl.days[0].id;
+          return JSON.parse(clean);
+        } catch (_) {
+          const firstObj = clean.indexOf('{');
+          const lastObj = clean.lastIndexOf('}');
+          if (firstObj !== -1 && lastObj > firstObj) {
+            return JSON.parse(clean.slice(firstObj, lastObj + 1));
           }
-
-          const rawSettings = safeStore.get(STORAGE_KEYS.SETTINGS);
-          if (rawSettings) {
-            const cfg = JSON.parse(rawSettings);
-            state.weightStep = Number(cfg.weightStep) > 0 ? Number(cfg.weightStep) : 2.5;
-            const defRest = Number(cfg.defaultRest);
-            state.timer.defaultDuration = defRest >= 15 ? defRest : 120;
-            state.timer.remaining = state.timer.defaultDuration;
-            state.timer.total = state.timer.defaultDuration;
+          const firstArr = clean.indexOf('[');
+          const lastArr = clean.lastIndexOf(']');
+          if (firstArr !== -1 && lastArr > firstArr) {
+            return JSON.parse(clean.slice(firstArr, lastArr + 1));
           }
-
-          const rawRecords = safeStore.get(STORAGE_KEYS.LAST_RECORDS);
-          const parsedRecords = rawRecords ? JSON.parse(rawRecords) : null;
-          state.lastRecords = parsedRecords && typeof parsedRecords === 'object' && !Array.isArray(parsedRecords) ? parsedRecords : {};
-
-          const rawHistory = safeStore.get(STORAGE_KEYS.HISTORY);
-          const parsedHistory = rawHistory ? JSON.parse(rawHistory) : null;
-          state.history = Array.isArray(parsedHistory) ? parsedHistory : [];
-
-          const rawSession = safeStore.get(STORAGE_KEYS.ACTIVE_SESSION);
-          const parsedSession = rawSession ? JSON.parse(rawSession) : null;
-          if (parsedSession && typeof parsedSession === 'object' && Array.isArray(parsedSession.exercises) && parsedSession.exercises.length > 0) {
-            state.activeSession = parsedSession;
-          } else {
-            buildSessionFromActiveDay();
-          }
-        } catch (err) {
-          state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
-          state.activeSplitId = 'ppl';
-          state.activeDayId = state.routines.ppl.days[0].id;
-          state.history = [];
-          state.lastRecords = {};
-          buildSessionFromActiveDay();
+          throw new Error('JSON mal formado');
         }
       }
 
@@ -563,6 +622,75 @@
             safeStore.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.activeSession));
           }
         } catch (err) {}
+      }
+
+      function loadState() {
+        try {
+          const rawRoutines = safeStore.get(STORAGE_KEYS.ROUTINES);
+          const parsedRoutines = rawRoutines ? parseJsonFlexible(rawRoutines) : null;
+          state.routines = sanitizeRoutines(parsedRoutines) || JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
+
+          const rawSel = safeStore.get(STORAGE_KEYS.ACTIVE_SELECTION);
+          if (rawSel) {
+            const sel = parseJsonFlexible(rawSel);
+            if (sel && typeof sel === 'object') {
+              state.activeSplitId = sel.splitId && state.routines[sel.splitId] ? sel.splitId : 'ppl';
+              const validDays = state.routines[state.activeSplitId].days;
+              state.activeDayId = validDays.some(d => d.id === sel.dayId) ? sel.dayId : validDays[0].id;
+            }
+          }
+
+          const rawSettings = safeStore.get(STORAGE_KEYS.SETTINGS);
+          if (rawSettings) {
+            const cfg = parseJsonFlexible(rawSettings);
+            if (cfg && typeof cfg === 'object') {
+              const step = parseDecimalInput(cfg.weightStep);
+              state.weightStep = step > 0 ? step : 2.5;
+              const defRest = parseInt(cfg.defaultRest, 10);
+              if (defRest >= 15) {
+                state.timer.defaultDuration = defRest;
+                state.timer.remaining = defRest;
+                state.timer.total = defRest;
+              }
+            }
+          }
+
+          const rawRecords = safeStore.get(STORAGE_KEYS.LAST_RECORDS);
+          const parsedRecords = rawRecords ? parseJsonFlexible(rawRecords) : null;
+          state.lastRecords = parsedRecords && typeof parsedRecords === 'object' && !Array.isArray(parsedRecords)
+            ? parsedRecords
+            : {};
+
+          const rawHistory = safeStore.get(STORAGE_KEYS.HISTORY);
+          const parsedHistory = rawHistory ? parseJsonFlexible(rawHistory) : null;
+          state.history = Array.isArray(parsedHistory)
+            ? parsedHistory.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean)
+            : [];
+
+          const rawSession = safeStore.get(STORAGE_KEYS.ACTIVE_SESSION);
+          const parsedSession = rawSession ? parseJsonFlexible(rawSession) : null;
+          if (
+            parsedSession &&
+            typeof parsedSession === 'object' &&
+            Array.isArray(parsedSession.exercises) &&
+            parsedSession.exercises.length > 0 &&
+            state.routines[parsedSession.splitId] &&
+            state.routines[parsedSession.splitId].days.some(d => d.id === parsedSession.dayId)
+          ) {
+            state.activeSplitId = parsedSession.splitId;
+            state.activeDayId = parsedSession.dayId;
+            state.activeSession = parsedSession;
+          } else {
+            buildSessionFromActiveDay(false);
+          }
+        } catch (err) {
+          state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
+          state.activeSplitId = 'ppl';
+          state.activeDayId = state.routines.ppl.days[0].id;
+          state.history = [];
+          state.lastRecords = {};
+          buildSessionFromActiveDay(false);
+        }
       }
 
       function hasCompletedSetsInSession(session) {
@@ -2803,8 +2931,14 @@
                 <h3 class="text-lg font-extrabold text-white">Importar Respaldo JSON</h3>
                 <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-cardSub text-zinc-300 flex items-center justify-center">✕</button>
               </div>
-              <p class="text-xs text-zinc-400 mb-3">Pega el contenido de tu archivo JSON para restaurar rutinas e historial:</p>
-              <textarea id="inp-import-json" rows="4" placeholder='{"app": "GymTrack Pro", ...}' class="w-full bg-oled border border-borderSubtle rounded-xl p-2.5 text-xs font-mono text-zinc-200 mb-3 focus:outline-none focus:border-neon"></textarea>
+              <p class="text-xs text-zinc-400 mb-3">Busca un archivo en los Archivos de tu iPhone o pega el contenido JSON:</p>
+              <label class="w-full py-3 px-4 mb-3 rounded-xl bg-iosBlue/15 border border-iosBlue/40 text-xs font-extrabold text-iosBlue flex items-center justify-center gap-2 cursor-pointer btn-tactile">
+                <span>📂 Buscar en Archivos del iPhone</span>
+                <input id="inp-import-json-file" type="file" accept=".json,application/json,text/plain,*/*" class="hidden">
+              </label>
+              <div id="import-json-filename" class="text-[11px] text-neon font-mono mb-2 hidden truncate"></div>
+              <textarea id="inp-import-json" rows="5" placeholder='{"app": "GymTrack Pro", "routines": {...}, "history": [...]}' class="w-full bg-oled border border-borderSubtle rounded-xl p-2.5 text-xs font-mono text-zinc-200 mb-2 focus:outline-none focus:border-neon"></textarea>
+              <p id="import-json-error" class="text-[11px] text-red-400 mb-3 hidden"></p>
               <button type="button" data-action="exec-import-json" class="w-full py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Restaurar Datos</button>
             `);
             break;
@@ -2818,28 +2952,75 @@
               activeDayId: state.activeDayId,
               activeSession: state.activeSession ? JSON.parse(JSON.stringify(state.activeSession)) : null
             };
+            const errEl = document.getElementById('import-json-error');
+            if (errEl) {
+              errEl.classList.add('hidden');
+              errEl.textContent = '';
+            }
             try {
-              const parsed = JSON.parse((document.getElementById('inp-import-json').value || '').trim());
-              if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-                throw new Error('Estructura raíz inválida');
-              }
-              if (parsed.routines !== undefined) {
-                const cleanRoutines = sanitizeRoutines(parsed.routines);
-                if (!cleanRoutines) throw new Error('Rutinas inválidas');
-                state.routines = cleanRoutines;
-              }
-              if (parsed.history !== undefined) {
-                if (!Array.isArray(parsed.history)) throw new Error('Historial inválido');
-                state.history = parsed.history;
-              }
-              if (parsed.lastRecords !== undefined) {
-                if (!parsed.lastRecords || typeof parsed.lastRecords !== 'object' || Array.isArray(parsed.lastRecords)) {
-                  throw new Error('Últimos registros inválidos');
+              const rawInput = document.getElementById('inp-import-json').value || '';
+              const parsed = parseJsonFlexible(rawInput);
+
+              let importedSomething = false;
+
+              if (Array.isArray(parsed)) {
+                const normalizedArr = parsed.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
+                if (normalizedArr.length === 0) {
+                  throw new Error('El array JSON no contiene sesiones válidas.');
                 }
-                state.lastRecords = parsed.lastRecords;
+                state.history = normalizedArr;
+                importedSomething = true;
+              } else if (parsed && typeof parsed === 'object') {
+                // Soporta tanto { routines, history, lastRecords } como { data: { routines, history } } o un objeto directo de rutinas
+                const source = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
+                  ? parsed.data
+                  : parsed;
+
+                if (source.routines && typeof source.routines === 'object') {
+                  const cleanRoutines = sanitizeRoutines(source.routines);
+                  if (!cleanRoutines) {
+                    throw new Error('El bloque "routines" no tiene días o ejercicios válidos.');
+                  }
+                  state.routines = cleanRoutines;
+                  importedSomething = true;
+                } else if (source.ppl || source.ul) {
+                  const cleanRoutines = sanitizeRoutines(source);
+                  if (!cleanRoutines) {
+                    throw new Error('No se pudieron leer las rutinas PPL / Upper-Lower.');
+                  }
+                  state.routines = cleanRoutines;
+                  importedSomething = true;
+                }
+
+                if (Array.isArray(source.history)) {
+                  state.history = source.history.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
+                  importedSomething = true;
+                }
+
+                if (source.lastRecords && typeof source.lastRecords === 'object' && !Array.isArray(source.lastRecords)) {
+                  const cleanRecords = {};
+                  Object.keys(source.lastRecords).forEach(exName => {
+                    const rec = source.lastRecords[exName];
+                    if (rec && typeof rec === 'object') {
+                      cleanRecords[exName] = {
+                        weight: Math.max(0, parseDecimalInput(rec.weight ?? rec.kg ?? 0)),
+                        reps: Math.max(0, parseInt(rec.reps ?? rec.repetitions ?? 0, 10) || 0)
+                      };
+                    }
+                  });
+                  state.lastRecords = cleanRecords;
+                  importedSomething = true;
+                } else if (Array.isArray(source.history)) {
+                  rebuildLastRecordsFromHistory();
+                }
+
+                if (!importedSomething) {
+                  throw new Error('No se encontraron "routines" ni "history" en el JSON.');
+                }
               } else {
-                rebuildLastRecordsFromHistory();
+                throw new Error('El contenido debe ser un objeto o lista JSON.');
               }
+
               if (!state.routines[state.activeSplitId]) {
                 state.activeSplitId = 'ppl';
               }
@@ -2859,6 +3040,10 @@
               state.activeSplitId = snapshot.activeSplitId;
               state.activeDayId = snapshot.activeDayId;
               state.activeSession = snapshot.activeSession;
+              if (errEl) {
+                errEl.textContent = `No se pudo importar: ${err && err.message ? err.message : 'JSON inválido'}`;
+                errEl.classList.remove('hidden');
+              }
               showToast('JSON inválido');
             }
             break;
@@ -2875,7 +3060,9 @@
           const exIdx = parseInt(el.dataset.exIdx, 10);
           const setIdx = parseInt(el.dataset.setIdx, 10);
           const field = el.dataset.field;
-          const set = state.activeSession.exercises[exIdx].sets[setIdx];
+          const ex = state.activeSession && state.activeSession.exercises && state.activeSession.exercises[exIdx];
+          const set = ex && ex.sets && ex.sets[setIdx];
+          if (!set) return;
           if (field === 'weight') {
             set.weight = Math.max(0, parseDecimalInput(el.value));
           } else {
@@ -2905,10 +3092,44 @@
         }
       });
 
-      // Delegación global para selectores (<select>)
+      // Delegación global para inputs de archivos y selectores en vivo
       document.addEventListener('change', function(e) {
         const el = e.target;
-        if (!el || !el.dataset.change) return;
+        if (!el) return;
+
+        if (el.id === 'inp-import-json-file' && el.files && el.files[0]) {
+          const file = el.files[0];
+          const errEl = document.getElementById('import-json-error');
+          const nameEl = document.getElementById('import-json-filename');
+          const taEl = document.getElementById('inp-import-json');
+          if (errEl) {
+            errEl.classList.add('hidden');
+            errEl.textContent = '';
+          }
+          const reader = new FileReader();
+          reader.onload = function(ev) {
+            if (taEl) {
+              taEl.value = ev.target && typeof ev.target.result === 'string' ? ev.target.result : '';
+            }
+            if (nameEl) {
+              nameEl.textContent = `Archivo cargado: ${file.name}`;
+              nameEl.classList.remove('hidden');
+            }
+            showToast('Archivo JSON cargado');
+          };
+          reader.onerror = function() {
+            if (errEl) {
+              errEl.textContent = 'No se pudo leer el archivo seleccionado.';
+              errEl.classList.remove('hidden');
+            }
+            showToast('Error al leer archivo');
+          };
+          reader.readAsText(file, 'utf-8');
+          el.value = '';
+          return;
+        }
+
+        if (!el.dataset.change) return;
 
         if (el.dataset.change === 'progress-exercise') {
           state.progressFilter.selectedExercise = el.value;
