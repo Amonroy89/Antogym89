@@ -62,10 +62,12 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Respuesta táctil instantánea sin retraso de 300ms en iOS */
     button, input, select, textarea, [data-action] {
       touch-action: manipulation;
     }
 
+    /* Evitar zoom automático en Safari iOS asegurando >= 16px en campos de formulario */
     input[type="number"], input[type="text"], select, textarea {
       font-size: 16px !important;
     }
@@ -80,7 +82,7 @@
     }
 
     .pt-safe {
-      padding-top: calc(env(safe-area-inset-top, 20px) + 28px);
+      padding-top: max(12px, env(safe-area-inset-top));
     }
     .pb-safe {
       padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -89,6 +91,7 @@
       padding-bottom: calc(175px + env(safe-area-inset-bottom));
     }
 
+    /* Modales cerrados no bloquean jamás la pantalla */
     #custom-modal {
       display: none;
       pointer-events: none;
@@ -98,10 +101,12 @@
       pointer-events: auto;
     }
 
+    /* Toast no bloquea toques */
     #toast-banner {
       pointer-events: none;
     }
 
+    /* Animación parpadeante fin de descanso */
     @keyframes pulseAlert {
       0%, 100% { background-color: #121214; border-color: #FF9F0A; box-shadow: 0 0 18px rgba(255, 159, 10, 0.35); }
       50% { background-color: #3a2004; border-color: #ffd60a; box-shadow: 0 0 28px rgba(255, 159, 10, 0.8); }
@@ -134,7 +139,7 @@
 <body class="bg-oled text-zinc-100 font-sans">
 
   <!-- CABECERA FIJA SUPERIOR -->
-  <header class="sticky top-0 z-30 bg-oled/98 backdrop-blur-md border-b border-borderSubtle pt-safe px-4 pb-3.5">
+  <header class="sticky top-0 z-30 bg-oled/95 backdrop-blur-md border-b border-borderSubtle pt-safe px-4 pb-3">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-neon/15 border border-neon/40 flex items-center justify-center text-neon shrink-0">
@@ -172,15 +177,17 @@
           </button>
           <div>
             <div class="flex items-center gap-1.5">
-              <span id="timer-status-label" class="text-[10px] uppercase font-bold tracking-wider text-zinc-400">Listo (120s)</span>
+              <span id="timer-status-label" class="text-[10px] uppercase font-bold tracking-wider text-zinc-400">Listo (90s)</span>
+              <button type="button" data-action="timer-presets" class="text-[10px] bg-iosBlue/20 text-iosBlue px-2 py-0.5 rounded-md border border-iosBlue/40 font-bold btn-tactile">Presets</button>
             </div>
-            <div id="timer-display" class="text-2xl font-mono font-extrabold text-white leading-none mt-0.5">02:00</div>
+            <div id="timer-display" class="text-2xl font-mono font-extrabold text-white leading-none mt-0.5">01:30</div>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5">
-          <button type="button" data-action="timer-reset-idle" class="h-11 px-3 rounded-xl bg-cardSub border border-borderSubtle text-xs font-extrabold text-zinc-200 btn-tactile" title="Resetear a 120s sin iniciar cuenta atrás">↺ 120s</button>
-          <button type="button" data-action="timer-edit-custom" class="h-11 px-3 rounded-xl bg-iosBlue/15 border border-iosBlue/40 text-xs font-extrabold text-iosBlue btn-tactile" title="Modificar tiempo">✎ Modificar</button>
+          <button type="button" data-action="timer-adjust" data-delta="-15" class="h-11 px-2.5 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-zinc-200 btn-tactile">-15s</button>
+          <button type="button" data-action="timer-adjust" data-delta="15" class="h-11 px-2.5 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-zinc-200 btn-tactile">+15s</button>
+          <button type="button" data-action="timer-skip" class="h-11 px-3 rounded-xl bg-amberAlert/15 border border-amberAlert/40 text-xs font-bold text-amberAlert btn-tactile">Saltar</button>
         </div>
       </div>
 
@@ -192,7 +199,7 @@
 
   <!-- BARRA DE NAVEGACIÓN INFERIOR iOS TAB-BAR -->
   <nav class="fixed bottom-0 left-0 right-0 z-40 bg-oled/95 backdrop-blur-xl border-t border-borderSubtle pb-safe">
-    <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+    <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
       <button type="button" data-action="nav-tab" data-tab="workout" class="nav-btn flex flex-col items-center justify-center gap-1 text-neon btn-tactile">
         <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M6 8H5a4 4 0 0 0 0 8h1"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="6" y1="6" x2="6" y2="18"/><line x1="18" y1="6" x2="18" y2="18"/>
@@ -220,10 +227,17 @@
         </svg>
         <span class="text-[10px] font-bold pointer-events-none">Historial</span>
       </button>
+
+      <button type="button" data-action="nav-tab" data-tab="install" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500 btn-tactile">
+        <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+        <span class="text-[10px] font-bold pointer-events-none">Instalar</span>
+      </button>
     </div>
   </nav>
 
-  <!-- MODAL GENÉRICO -->
+  <!-- MODAL GENÉRICO (Oculto con display:none y pointer-events:none cuando está cerrado) -->
   <div id="custom-modal" data-action="modal-backdrop" class="fixed inset-0 z-50 items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-4 pb-safe overflow-y-auto">
     <div id="custom-modal-box" class="w-full max-w-md bg-card border border-borderSubtle rounded-3xl p-5 shadow-2xl my-auto max-h-[85dvh] overflow-y-auto"></div>
   </div>
@@ -240,7 +254,7 @@
 
       /**
        * ==========================================================================
-       * 1. ALMACENAMIENTO SEGURO CON FALLBACK EN MEMORIA RAM
+       * 1. ALMACENAMIENTO SEGURO CON FALLBACK EN MEMORIA RAM (SANDBOX / SAFARI)
        * ==========================================================================
        */
       const memoryStorage = {};
@@ -257,19 +271,19 @@
           memoryStorage[key] = value;
           try {
             window.localStorage.setItem(key, value);
-          } catch (e) {}
+          } catch (e) {
+            // Fallback silencioso a memoria RAM si el iframe o Safari privado bloquean localStorage
+          }
         }
       };
 
       const STORAGE_KEYS = {
-        ROUTINES: 'gymtrack_pro_routines_v4',
-        ACTIVE_SELECTION: 'gymtrack_pro_selection_v4',
-        ACTIVE_SESSION: 'gymtrack_pro_session_v4',
-        HISTORY: 'gymtrack_pro_history_v4',
-        LAST_RECORDS: 'gymtrack_pro_records_v4',
-        SETTINGS: 'gymtrack_pro_settings_v4',
-        UPGRADE_REMINDERS: 'gymtrack_pro_upgrades_v4',
-        CUSTOM_EXERCISES: 'gymtrack_pro_custom_exercises_v4'
+        ROUTINES: 'gymtrack_pro_routines_v3',
+        ACTIVE_SELECTION: 'gymtrack_pro_selection_v3',
+        ACTIVE_SESSION: 'gymtrack_pro_session_v3',
+        HISTORY: 'gymtrack_pro_history_v3',
+        LAST_RECORDS: 'gymtrack_pro_records_v3',
+        SETTINGS: 'gymtrack_pro_settings_v3'
       };
 
       /**
@@ -306,14 +320,11 @@
         { name: 'Elevaciones Laterales con Mancuernas', muscle: 'Hombro', restSec: 75, repRange: '12-15' },
         { name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', restSec: 60, repRange: '12-15' },
         { name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', restSec: 75, repRange: '12-15' },
-        { name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Tríceps', restSec: 75, repRange: '10-15' },
-        { name: 'Press Francés con Barra Z', muscle: 'Tríceps', restSec: 90, repRange: '8-12' },
-        { name: 'Extensión de Tríceps Trasnuca en Polea', muscle: 'Tríceps', restSec: 75, repRange: '10-14' },
-        { name: 'Fondos en Máquina o Banco para Tríceps', muscle: 'Tríceps', restSec: 90, repRange: '10-12' },
-        { name: 'Curl de Bíceps con Barra Z', muscle: 'Bíceps', restSec: 75, repRange: '8-12' },
-        { name: 'Curl Martillo con Mancuernas', muscle: 'Bíceps', restSec: 75, repRange: '10-12' },
-        { name: 'Curl Predicador en Máquina o Banco', muscle: 'Bíceps', restSec: 75, repRange: '10-14' },
-        { name: 'Curl Inclinado con Mancuernas', muscle: 'Bíceps', restSec: 75, repRange: '10-12' }
+        { name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Brazos', restSec: 75, repRange: '10-15' },
+        { name: 'Press Francés con Barra Z', muscle: 'Brazos', restSec: 90, repRange: '8-12' },
+        { name: 'Curl de Bíceps con Barra Z', muscle: 'Brazos', restSec: 75, repRange: '8-12' },
+        { name: 'Curl Martillo con Mancuernas', muscle: 'Brazos', restSec: 75, repRange: '10-12' },
+        { name: 'Curl Predicador en Máquina o Banco', muscle: 'Brazos', restSec: 75, repRange: '10-14' }
       ];
 
       const DEFAULT_ROUTINES = {
@@ -331,19 +342,7 @@
                 { id: 'ex_2', name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 26, defaultReps: 10, notes: 'Banco a 30°, estiramiento profundo.' },
                 { id: 'ex_3', name: 'Press Militar en Máquina / Multipower', muscle: 'Hombro', targetSets: 3, repRange: '8-12', restSec: 120, defaultWeight: 45, defaultReps: 10, notes: 'Core firme, sin arquear lumbar.' },
                 { id: 'ex_4', name: 'Elevaciones Laterales con Mancuernas', muscle: 'Hombro', targetSets: 4, repRange: '12-15', restSec: 75, defaultWeight: 12, defaultReps: 14, notes: 'Subir en plano escapular.' },
-                { id: 'ex_5', name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Tríceps', targetSets: 3, repRange: '10-15', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'Codos fijos pegados al torso.' }
-              ]
-            },
-            {
-              id: 'ppl_pull',
-              name: 'Tirón (Pull)',
-              focus: 'Espalda, Deltoides Posterior y Bíceps',
-              exercises: [
-                { id: 'ex_6', name: 'Jalón al Pecho en Polea (Agarre Neutro)', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: 'Llevar codos hacia la cadera.' },
-                { id: 'ex_7', name: 'Remo con Barra o Pecho Apoyado', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 55, defaultReps: 9, notes: 'Apretar escápulas 1s arriba.' },
-                { id: 'ex_8', name: 'Remo Gironda en Polea Baja', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 50, defaultReps: 12, notes: 'Estirar dorsal en cada rep.' },
-                { id: 'ex_9', name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 20, defaultReps: 15, notes: 'Rotación externa al final.' },
-                { id: 'ex_10', name: 'Curl de Bíceps con Barra Z', muscle: 'Bíceps', targetSets: 3, repRange: '8-12', restSec: 75, defaultWeight: 30, defaultReps: 10, notes: 'Excéntrica controlada de 2-3s.' }
+                { id: 'ex_5', name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Brazos', targetSets: 3, repRange: '10-15', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'Codos fijos pegados al torso.' }
               ]
             },
             {
@@ -386,7 +385,7 @@
                 { id: 'ex_17', name: 'Remo Pendlay o Remo con Barra', muscle: 'Espalda', targetSets: 4, repRange: '6-8', restSec: 150, defaultWeight: 65, defaultReps: 7, notes: 'Tirón explosivo.' },
                 { id: 'ex_18', name: 'Press Militar con Mancuernas Sentado', muscle: 'Hombro', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 22, defaultReps: 9, notes: 'Codos ligeramente adelantados.' },
                 { id: 'ex_19', name: 'Dominadas Lastradas o Jalón Prono', muscle: 'Espalda', targetSets: 3, repRange: '6-10', restSec: 120, defaultWeight: 65, defaultReps: 8, notes: 'Rango completo.' },
-                { id: 'ex_20', name: 'Press Francés con Barra Z', muscle: 'Tríceps', targetSets: 3, repRange: '8-12', restSec: 90, defaultWeight: 28, defaultReps: 10, notes: 'Énfasis en cabeza larga.' }
+                { id: 'ex_20', name: 'Press Francés con Barra Z', muscle: 'Brazos', targetSets: 3, repRange: '8-12', restSec: 90, defaultWeight: 28, defaultReps: 10, notes: 'Énfasis en cabeza larga.' }
               ]
             },
             {
@@ -410,7 +409,7 @@
                 { id: 'ex_27', name: 'Jalón Unilateral en Polea', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 32, defaultReps: 11, notes: 'Alinear cable con el brazo.' },
                 { id: 'ex_28', name: 'Cruces en Polea Alta (Aperturas)', muscle: 'Pecho', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 18, defaultReps: 14, notes: 'Juntar manos al frente.' },
                 { id: 'ex_29', name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', targetSets: 4, repRange: '12-15', restSec: 60, defaultWeight: 10, defaultReps: 15, notes: 'Tensión constante.' },
-                { id: 'ex_30', name: 'Curl Predicador en Máquina o Banco', muscle: 'Bíceps', targetSets: 3, repRange: '10-14', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'No bloquear codos.' }
+                { id: 'ex_30', name: 'Curl Predicador en Máquina o Banco', muscle: 'Brazos', targetSets: 3, repRange: '10-14', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'No bloquear codos.' }
               ]
             },
             {
@@ -437,7 +436,6 @@
       const state = {
         currentTab: 'workout',
         routines: {},
-        customExercises: [],
         activeSplitId: 'ppl',
         activeDayId: 'ppl_push',
         routineEditDayIdx: 0,
@@ -445,7 +443,6 @@
         activeSession: null,
         history: [],
         lastRecords: {},
-        upgradeReminders: {},
         progressFilter: {
           muscle: 'Todos',
           search: '',
@@ -461,9 +458,9 @@
           query: ''
         },
         timer: {
-          defaultDuration: 120,
-          remaining: 120,
-          total: 120,
+          defaultDuration: 90,
+          remaining: 90,
+          total: 90,
           isRunning: false,
           isFinished: false,
           intervalId: null
@@ -473,78 +470,86 @@
 
       /**
        * ==========================================================================
-       * 4. PERSISTENCIA Y CONSTRUCCIÓN DE SESIONES
+       * 4. PERSISTENCIA, NORMALIZACIÓN DECIMAL Y CONSTRUCCIÓN DE SESIONES
        * ==========================================================================
        */
+      function parseDecimalInput(rawVal) {
+        const normalized = String(rawVal ?? '').trim().replace(',', '.');
+        const num = parseFloat(normalized);
+        return Number.isFinite(num) ? num : 0;
+      }
+
+      function sanitizeRoutines(candidate) {
+        if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+          return null;
+        }
+        const fallback = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
+        const out = {};
+        ['ppl', 'ul'].forEach(key => {
+          const item = candidate[key];
+          if (item && typeof item === 'object' && Array.isArray(item.days) && item.days.length > 0) {
+            const validDays = item.days.filter(d => d && typeof d === 'object' && Array.isArray(d.exercises) && d.exercises.length > 0);
+            out[key] = validDays.length > 0 ? {
+              id: key,
+              name: String(item.name || fallback[key].name),
+              description: String(item.description || fallback[key].description),
+              days: validDays
+            } : fallback[key];
+          } else {
+            out[key] = fallback[key];
+          }
+        });
+        return out;
+      }
+
       function loadState() {
         try {
           const rawRoutines = safeStore.get(STORAGE_KEYS.ROUTINES);
           const parsedRoutines = rawRoutines ? JSON.parse(rawRoutines) : null;
-          state.routines = (parsedRoutines && parsedRoutines.ppl && parsedRoutines.ul)
-            ? parsedRoutines
-            : JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
-
-          // Migrar etiqueta antigua "Brazos" a "Bíceps" o "Tríceps" en rutinas guardadas
-          ['ppl', 'ul'].forEach(splitKey => {
-            if (state.routines[splitKey] && Array.isArray(state.routines[splitKey].days)) {
-              state.routines[splitKey].days.forEach(d => {
-                (d.exercises || []).forEach(ex => {
-                  if (ex.muscle === 'Brazos') {
-                    ex.muscle = inferMuscleGroup(ex.name);
-                  }
-                });
-              });
-            }
-          });
+          state.routines = sanitizeRoutines(parsedRoutines) || JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
 
           const rawSel = safeStore.get(STORAGE_KEYS.ACTIVE_SELECTION);
           if (rawSel) {
             const sel = JSON.parse(rawSel);
             state.activeSplitId = sel.splitId && state.routines[sel.splitId] ? sel.splitId : 'ppl';
-            state.activeDayId = sel.dayId || state.routines[state.activeSplitId].days[0].id;
+            const splitDays = state.routines[state.activeSplitId].days;
+            state.activeDayId = splitDays.some(d => d.id === sel.dayId) ? sel.dayId : splitDays[0].id;
+          } else {
+            state.activeSplitId = 'ppl';
+            state.activeDayId = state.routines.ppl.days[0].id;
           }
 
           const rawSettings = safeStore.get(STORAGE_KEYS.SETTINGS);
           if (rawSettings) {
             const cfg = JSON.parse(rawSettings);
-            state.weightStep = cfg.weightStep || 2.5;
-            state.timer.defaultDuration = cfg.defaultRest || 120;
+            state.weightStep = Number(cfg.weightStep) > 0 ? Number(cfg.weightStep) : 2.5;
+            const defRest = Number(cfg.defaultRest);
+            state.timer.defaultDuration = defRest >= 15 ? defRest : 90;
             state.timer.remaining = state.timer.defaultDuration;
             state.timer.total = state.timer.defaultDuration;
           }
 
           const rawRecords = safeStore.get(STORAGE_KEYS.LAST_RECORDS);
-          state.lastRecords = rawRecords ? JSON.parse(rawRecords) : {};
-
-          const rawUpgrades = safeStore.get(STORAGE_KEYS.UPGRADE_REMINDERS);
-          state.upgradeReminders = rawUpgrades ? JSON.parse(rawUpgrades) : {};
-
-          const rawCustomEx = safeStore.get(STORAGE_KEYS.CUSTOM_EXERCISES);
-          state.customExercises = rawCustomEx ? JSON.parse(rawCustomEx) : [];
+          const parsedRecords = rawRecords ? JSON.parse(rawRecords) : null;
+          state.lastRecords = parsedRecords && typeof parsedRecords === 'object' && !Array.isArray(parsedRecords) ? parsedRecords : {};
 
           const rawHistory = safeStore.get(STORAGE_KEYS.HISTORY);
-          state.history = rawHistory ? JSON.parse(rawHistory) : [];
+          const parsedHistory = rawHistory ? JSON.parse(rawHistory) : null;
+          state.history = Array.isArray(parsedHistory) ? parsedHistory : [];
 
           const rawSession = safeStore.get(STORAGE_KEYS.ACTIVE_SESSION);
-          if (rawSession) {
-            const parsedSes = JSON.parse(rawSession);
-            if (parsedSes && Array.isArray(parsedSes.exercises) && parsedSes.exercises.length > 0) {
-              parsedSes.exercises.forEach(ex => {
-                if (ex.muscle === 'Brazos') ex.muscle = inferMuscleGroup(ex.name);
-              });
-              state.activeSession = parsedSes;
-            } else {
-              buildSessionFromActiveDay();
-            }
+          const parsedSession = rawSession ? JSON.parse(rawSession) : null;
+          if (parsedSession && typeof parsedSession === 'object' && Array.isArray(parsedSession.exercises) && parsedSession.exercises.length > 0) {
+            state.activeSession = parsedSession;
           } else {
             buildSessionFromActiveDay();
           }
         } catch (err) {
           state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
-          state.customExercises = [];
+          state.activeSplitId = 'ppl';
+          state.activeDayId = state.routines.ppl.days[0].id;
           state.history = [];
           state.lastRecords = {};
-          state.upgradeReminders = {};
           buildSessionFromActiveDay();
         }
       }
@@ -552,7 +557,6 @@
       function saveState() {
         try {
           safeStore.set(STORAGE_KEYS.ROUTINES, JSON.stringify(state.routines));
-          safeStore.set(STORAGE_KEYS.CUSTOM_EXERCISES, JSON.stringify(state.customExercises));
           safeStore.set(STORAGE_KEYS.ACTIVE_SELECTION, JSON.stringify({
             splitId: state.activeSplitId,
             dayId: state.activeDayId
@@ -562,7 +566,6 @@
             defaultRest: state.timer.defaultDuration
           }));
           safeStore.set(STORAGE_KEYS.LAST_RECORDS, JSON.stringify(state.lastRecords));
-          safeStore.set(STORAGE_KEYS.UPGRADE_REMINDERS, JSON.stringify(state.upgradeReminders));
           safeStore.set(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
           if (state.activeSession) {
             safeStore.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.activeSession));
@@ -570,54 +573,12 @@
         } catch (err) {}
       }
 
-      function getFullExerciseCatalog() {
-        const customMapped = (state.customExercises || []).map(c => ({ ...c, isCustom: true }));
-        const existingNames = new Set(customMapped.map(c => c.name.toLowerCase()));
-        const baseMapped = EXERCISE_CATALOG.filter(c => !existingNames.has(c.name.toLowerCase()));
-        return [...customMapped, ...baseMapped];
+      function hasCompletedSetsInSession(session) {
+        if (!session || !Array.isArray(session.exercises)) return false;
+        return session.exercises.some(ex => Array.isArray(ex.sets) && ex.sets.some(s => s.completed));
       }
 
-      function upsertCustomExercise(exObj) {
-        if (!exObj || !exObj.name) return;
-        const cleanName = exObj.name.trim();
-        const isBase = EXERCISE_CATALOG.some(c => c.name.toLowerCase() === cleanName.toLowerCase());
-        const idx = state.customExercises.findIndex(c => c.name.toLowerCase() === cleanName.toLowerCase());
-        if (isBase && idx === -1) return;
-
-        const entry = {
-          name: cleanName,
-          muscle: exObj.muscle || inferMuscleGroup(cleanName),
-          restSec: parseInt(exObj.restSec, 10) || 90,
-          repRange: exObj.repRange || '8-12'
-        };
-        if (idx >= 0) {
-          state.customExercises[idx] = entry;
-        } else {
-          state.customExercises.unshift(entry);
-        }
-      }
-
-      function saveState() {
-        try {
-          safeStore.set(STORAGE_KEYS.ROUTINES, JSON.stringify(state.routines));
-          safeStore.set(STORAGE_KEYS.ACTIVE_SELECTION, JSON.stringify({
-            splitId: state.activeSplitId,
-            dayId: state.activeDayId
-          }));
-          safeStore.set(STORAGE_KEYS.SETTINGS, JSON.stringify({
-            weightStep: state.weightStep,
-            defaultRest: state.timer.defaultDuration
-          }));
-          safeStore.set(STORAGE_KEYS.LAST_RECORDS, JSON.stringify(state.lastRecords));
-          safeStore.set(STORAGE_KEYS.UPGRADE_REMINDERS, JSON.stringify(state.upgradeReminders));
-          safeStore.set(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
-          if (state.activeSession) {
-            safeStore.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.activeSession));
-          }
-        } catch (err) {}
-      }
-
-      function buildSessionFromActiveDay() {
+      function buildSessionFromActiveDay(preserveClock = false) {
         const split = state.routines[state.activeSplitId] || state.routines.ppl;
         let day = split.days.find(d => d.id === state.activeDayId);
         if (!day) {
@@ -625,12 +586,16 @@
           state.activeDayId = day.id;
         }
 
+        const prevStartedAt = preserveClock && state.activeSession && typeof state.activeSession.startedAt === 'number'
+          ? state.activeSession.startedAt
+          : Date.now();
+
         state.activeSession = {
           splitId: split.id,
           splitName: split.name,
           dayId: day.id,
           dayName: day.name,
-          startedAt: Date.now(),
+          startedAt: prevStartedAt,
           modifiedFromTemplate: false,
           exercises: day.exercises.map(ex => {
             const lastRec = state.lastRecords[ex.name];
@@ -640,7 +605,7 @@
             const sets = [];
             for (let i = 0; i < (ex.targetSets || 3); i++) {
               sets.push({
-                id: 'set_' + Math.random().toString(36).slice(2, 10),
+                id: 'set_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 7),
                 weight: baseWeight,
                 reps: baseReps,
                 completed: false
@@ -661,11 +626,31 @@
         saveState();
       }
 
+      function rebuildLastRecordsFromHistory() {
+        const nextRecords = {};
+        const chronological = [...state.history].sort((a, b) => new Date(a.date) - new Date(b.date));
+        chronological.forEach(session => {
+          if (!Array.isArray(session.exercises)) return;
+          session.exercises.forEach(ex => {
+            if (ex && ex.name && Array.isArray(ex.sets) && ex.sets.length > 0) {
+              const lastSet = ex.sets[ex.sets.length - 1];
+              nextRecords[ex.name] = {
+                weight: parseDecimalInput(lastSet.weight),
+                reps: parseInt(lastSet.reps, 10) || 0
+              };
+            }
+          });
+        });
+        state.lastRecords = nextRecords;
+      }
+
       /**
        * ==========================================================================
        * 5. PWA DINÁMICA Y AUDIO WEB AUDIO API
        * ==========================================================================
        */
+      let currentManifestUrl = null;
+
       function setupDynamicPWA() {
         try {
           const svgIcon = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='none' stroke='%2334C759' stroke-width='16'/%3E%3Cg fill='%2334C759'%3E%3Crect x='96' y='176' width='44' height='160' rx='14'/%3E%3Crect x='152' y='136' width='48' height='240' rx='16'/%3E%3Crect x='200' y='236' width='112' height='40' rx='8'/%3E%3Crect x='312' y='136' width='48' height='240' rx='16'/%3E%3Crect x='372' y='176' width='44' height='160' rx='14'/%3E%3C/g%3E%3C/svg%3E";
@@ -684,10 +669,18 @@
             ]
           };
           const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-          const link = document.createElement('link');
-          link.rel = 'manifest';
-          link.href = URL.createObjectURL(blob);
-          document.head.appendChild(link);
+          const nextUrl = URL.createObjectURL(blob);
+          let link = document.querySelector('link[rel="manifest"]');
+          if (!link) {
+            link = document.createElement('link');
+            link.rel = 'manifest';
+            document.head.appendChild(link);
+          }
+          link.href = nextUrl;
+          if (currentManifestUrl && currentManifestUrl !== nextUrl) {
+            URL.revokeObjectURL(currentManifestUrl);
+          }
+          currentManifestUrl = nextUrl;
         } catch (e) {}
       }
 
@@ -810,27 +803,6 @@
         updateTimerUI();
       }
 
-      function resetRestTimerIdle() {
-        if (state.timer.intervalId) clearInterval(state.timer.intervalId);
-        state.timer.isRunning = false;
-        state.timer.isFinished = false;
-        state.timer.defaultDuration = 120;
-        state.timer.remaining = 120;
-        state.timer.total = 120;
-        saveState();
-        updateTimerUI();
-      }
-
-      function setCustomTimerSeconds(seconds) {
-        const cleanSec = Math.max(5, Math.min(900, parseInt(seconds, 10) || 120));
-        if (state.timer.intervalId) clearInterval(state.timer.intervalId);
-        state.timer.isRunning = false;
-        state.timer.isFinished = false;
-        state.timer.remaining = cleanSec;
-        state.timer.total = cleanSec;
-        updateTimerUI();
-      }
-
       function updateTimerUI() {
         const mins = Math.floor(state.timer.remaining / 60);
         const secs = state.timer.remaining % 60;
@@ -885,12 +857,12 @@
       }
 
       function calculateTotalVolume() {
-        if (!state.activeSession || !Array.isArray(state.activeSession.exercises)) return 0;
+        if (!state.activeSession) return 0;
         let total = 0;
         state.activeSession.exercises.forEach(ex => {
           ex.sets.forEach(s => {
             if (s.completed) {
-              total += (parseFloat(s.weight) || 0) * (parseInt(s.reps, 10) || 0);
+              total += parseDecimalInput(s.weight) * (parseInt(s.reps, 10) || 0);
             }
           });
         });
@@ -908,7 +880,7 @@
       }
 
       function calculateEpley1RM(weight, reps) {
-        const w = parseFloat(weight) || 0;
+        const w = parseDecimalInput(weight);
         const r = parseInt(reps, 10) || 0;
         if (w <= 0 || r <= 0) return 0;
         if (r === 1) return w;
@@ -916,15 +888,14 @@
       }
 
       function inferMuscleGroup(exName) {
-        const found = getFullExerciseCatalog().find(c => c.name.toLowerCase() === exName.toLowerCase());
-        if (found && found.muscle !== 'Brazos') return found.muscle;
+        const found = EXERCISE_CATALOG.find(c => c.name.toLowerCase() === exName.toLowerCase());
+        if (found) return found.muscle;
         const low = exName.toLowerCase();
-        if (low.includes('tríceps') || low.includes('triceps') || low.includes('francés') || low.includes('frances') || low.includes('trasnuca') || low.includes('patada') || low.includes('fondos')) return 'Tríceps';
-        if (low.includes('bíceps') || low.includes('biceps') || low.includes('curl') || low.includes('martillo') || low.includes('predicador') || low.includes('concentrado')) return 'Bíceps';
         if (low.includes('press') && (low.includes('banca') || low.includes('inclinado') || low.includes('pecho'))) return 'Pecho';
         if (low.includes('jalón') || low.includes('remo') || low.includes('dominada')) return 'Espalda';
         if (low.includes('sentadilla') || low.includes('prensa') || low.includes('cuádriceps') || low.includes('femoral') || low.includes('muerto') || low.includes('talones') || low.includes('zancada')) return 'Pierna';
         if (low.includes('militar') || low.includes('lateral') || low.includes('face') || low.includes('hombro')) return 'Hombro';
+        if (low.includes('curl') || low.includes('tríceps') || low.includes('francés')) return 'Brazos';
         return 'General';
       }
 
@@ -942,7 +913,7 @@
             let sessionVolume = 0;
 
             matched.sets.forEach(s => {
-              const w = parseFloat(s.weight) || 0;
+              const w = parseDecimalInput(s.weight);
               const r = parseInt(s.reps, 10) || 0;
               const e1rm = calculateEpley1RM(w, r);
               sessionVolume += w * r;
@@ -979,7 +950,7 @@
 
       /**
        * ==========================================================================
-       * 8. RENDERIZADO DE VISTAS
+       * 8. RENDERIZADO DE VISTAS (SIN ONCLICK INLINE)
        * ==========================================================================
        */
       function escapeAttr(str) {
@@ -1004,7 +975,6 @@
       function renderCurrentTab() {
         const container = document.getElementById('app-content');
         const subtitle = document.getElementById('header-subtitle');
-        if (!container) return;
 
         if (state.currentTab === 'workout') {
           subtitle.textContent = state.activeSession ? state.activeSession.dayName : 'Entrenar';
@@ -1018,16 +988,16 @@
         } else if (state.currentTab === 'history') {
           subtitle.textContent = `${state.history.length} sesiones guardadas`;
           container.innerHTML = renderHistoryView();
+        } else if (state.currentTab === 'install') {
+          subtitle.textContent = 'Instalación PWA en iPhone';
+          container.innerHTML = renderInstallView();
         }
         updateLiveMetrics();
       }
 
       /* ---------------- VISTA 1: ENTRENAR ---------------- */
       function renderWorkoutView() {
-        if (!state.activeSession || !Array.isArray(state.activeSession.exercises)) {
-          buildSessionFromActiveDay();
-        }
-        const split = state.routines[state.activeSplitId] || state.routines.ppl;
+        const split = state.routines[state.activeSplitId];
         const session = state.activeSession;
         let doneSets = 0;
         let totalSets = 0;
@@ -1042,17 +1012,17 @@
         return `
           <div class="bg-card border border-borderSubtle rounded-2xl p-3 mb-4">
             <div class="flex bg-oled p-1 rounded-xl border border-borderSubtle mb-2.5">
-              <button type="button" data-action="select-split" data-split="ppl" class="flex-1 py-2.5 rounded-lg text-xs font-extrabold transition-colors ${state.activeSplitId === 'ppl' ? 'bg-neon text-black' : 'text-zinc-400'}">
+              <button type="button" data-action="request-select-split" data-split="ppl" class="flex-1 py-2.5 rounded-lg text-xs font-extrabold transition-colors ${state.activeSplitId === 'ppl' ? 'bg-neon text-black' : 'text-zinc-400'}">
                 PPL (${state.routines.ppl.days.length} Días)
               </button>
-              <button type="button" data-action="select-split" data-split="ul" class="flex-1 py-2.5 rounded-lg text-xs font-extrabold transition-colors ${state.activeSplitId === 'ul' ? 'bg-neon text-black' : 'text-zinc-400'}">
+              <button type="button" data-action="request-select-split" data-split="ul" class="flex-1 py-2.5 rounded-lg text-xs font-extrabold transition-colors ${state.activeSplitId === 'ul' ? 'bg-neon text-black' : 'text-zinc-400'}">
                 Upper / Lower (${state.routines.ul.days.length} Días)
               </button>
             </div>
 
             <div class="flex gap-2 overflow-x-auto pb-1">
               ${split.days.map(day => `
-                <button type="button" data-action="select-day" data-day-id="${day.id}" class="shrink-0 px-3.5 py-2.5 rounded-xl border text-left transition-all btn-tactile ${state.activeDayId === day.id ? 'bg-cardSub border-neon text-white' : 'bg-oled border-borderSubtle text-zinc-400'}">
+                <button type="button" data-action="request-select-day" data-day-id="${day.id}" class="shrink-0 px-3.5 py-2.5 rounded-xl border text-left transition-all btn-tactile ${state.activeDayId === day.id ? 'bg-cardSub border-neon text-white' : 'bg-oled border-borderSubtle text-zinc-400'}">
                   <div class="text-xs font-bold pointer-events-none">${escapeAttr(day.name)}</div>
                   <div class="text-[10px] text-zinc-400 mt-0.5 pointer-events-none">${day.exercises.length} ejercicios</div>
                 </button>
@@ -1089,47 +1059,26 @@
           <div class="space-y-4">
             ${session.exercises.map((ex, exIdx) => {
               const lastRec = state.lastRecords[ex.name];
-              const lastText = lastRec ? `Últ: ${lastRec.weight}kg × ${lastRec.reps}` : `Base: ${ex.sets[0] ? ex.sets[0].weight : 20}kg`;
-              const hasUpgradeReminder = Boolean(state.upgradeReminders[ex.name]);
+              const lastText = lastRec ? `Últ: ${lastRec.weight}kg × ${lastRec.reps}` : `Obj: ${ex.repRange} reps`;
               return `
-                <div class="bg-card border ${hasUpgradeReminder ? 'border-amberAlert/70' : 'border-borderSubtle'} rounded-2xl overflow-hidden">
+                <div class="bg-card border border-borderSubtle rounded-2xl overflow-hidden">
                   <div class="p-3.5 border-b border-borderSubtle bg-cardSub/50">
-                    ${hasUpgradeReminder ? `
-                      <div class="mb-2.5 px-3 py-2 rounded-xl bg-amberAlert/15 border border-amberAlert/50 flex items-center justify-between gap-2">
-                        <div class="text-[11px] font-extrabold text-amberAlert flex items-center gap-1.5">
-                          <span>⚡</span>
-                          <span>¡Toca subir peso hoy! (+${state.weightStep} kg)</span>
-                        </div>
-                        <button type="button" data-action="apply-upgrade-weight" data-ex-idx="${exIdx}" class="px-2.5 py-1 rounded-lg bg-amberAlert text-black text-[11px] font-extrabold shrink-0 btn-tactile">
-                          Aplicar +${state.weightStep}kg
-                        </button>
-                      </div>
-                    ` : ''}
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
+                        <div class="flex items-center gap-1.5">
                           <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-oled border border-borderSubtle text-zinc-300">${escapeAttr(ex.muscle || 'General')}</span>
-                          <span class="text-[11px] font-mono text-iosBlue font-bold">Obj: ${escapeAttr(ex.repRange || '8-12')} reps</span>
-                          <span class="text-[11px] text-zinc-400">• ${ex.restSec}s</span>
+                          <span class="text-[11px] text-zinc-400">Desc: ${ex.restSec}s</span>
                         </div>
                         <h3 class="text-sm font-extrabold text-white leading-snug mt-1">${escapeAttr(ex.name)}</h3>
-                        <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                        <div class="mt-1">
                           <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-oled border border-borderSubtle text-neon font-bold">${lastText}</span>
-                          <button type="button" data-action="toggle-upgrade-reminder" data-ex-idx="${exIdx}" class="text-[11px] px-2.5 py-1 rounded-md border font-bold transition-all btn-tactile ${hasUpgradeReminder ? 'bg-amberAlert text-black border-amberAlert shadow-sm shadow-amberAlert/30' : 'bg-oled border-borderSubtle text-zinc-300 hover:border-amberAlert/60'}">
-                            ${hasUpgradeReminder ? '🔔 Subir peso (Activo)' : '↑ Subir peso próx.'}
-                          </button>
                         </div>
                       </div>
-                      <div class="flex flex-col items-end gap-1.5 shrink-0">
-                        <div class="flex items-center gap-1">
-                          <button type="button" data-action="open-edit-session-ex" data-ex-idx="${exIdx}" class="px-2.5 py-2 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-zinc-200 btn-tactile" title="Editar nombre y repeticiones">
-                            ✎ Editar
-                          </button>
-                          <button type="button" data-action="open-swap-modal" data-ex-idx="${exIdx}" class="px-2.5 py-2 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-iosBlue btn-tactile" title="Cambiar ejercicio">
-                            ⇄
-                          </button>
-                        </div>
-                        <button type="button" data-action="add-session-set" data-ex-idx="${exIdx}" class="w-full px-2.5 py-1.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-neon btn-tactile">
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="open-swap-modal" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-iosBlue btn-tactile">
+                          ⇄ Cambiar
+                        </button>
+                        <button type="button" data-action="add-session-set" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-neon btn-tactile">
                           + Serie
                         </button>
                       </div>
@@ -1139,35 +1088,35 @@
 
                   <div class="divide-y divide-borderSubtle/60">
                     ${ex.sets.map((set, setIdx) => `
-                      <div class="p-2.5 sm:p-3 transition-colors ${set.completed ? 'bg-neon/10' : ''}">
-                        <div class="flex items-center justify-between gap-1.5 w-full">
-                          <div class="flex flex-col items-center justify-center w-6 shrink-0">
+                      <div class="p-3 transition-colors ${set.completed ? 'bg-neon/10' : ''}">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex flex-col items-center justify-center w-8 shrink-0">
                             <span class="text-xs font-mono font-extrabold ${set.completed ? 'text-neon' : 'text-zinc-400'}">#${setIdx + 1}</span>
                             ${ex.sets.length > 1 ? `
-                              <button type="button" data-action="remove-session-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-0.5 text-[11px] text-zinc-500 hover:text-red-400 p-1 btn-tactile" aria-label="Quitar serie">✕</button>
+                              <button type="button" data-action="remove-session-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-1 text-xs text-zinc-500 hover:text-red-400 p-1.5 btn-tactile" aria-label="Quitar serie">✕</button>
                             ` : ''}
                           </div>
 
-                          <div class="flex-1 min-w-0 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1">
-                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Peso (kg)</div>
-                            <div class="flex items-center justify-between gap-0.5">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="-${state.weightStep}" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">−</button>
-                              <input type="number" step="0.5" inputmode="decimal" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" value="${set.weight}" class="w-full min-w-0 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="${state.weightStep}" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">+</button>
+                          <div class="flex-1 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1.5">
+                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-1">Peso (kg)</div>
+                            <div class="flex items-center justify-between gap-1">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="-${state.weightStep}" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">−</button>
+                              <input type="text" inputmode="decimal" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" value="${escapeAttr(set.weight)}" class="w-14 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="${state.weightStep}" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">+</button>
                             </div>
                           </div>
 
-                          <div class="flex-1 min-w-0 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1">
-                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Reps</div>
-                            <div class="flex items-center justify-between gap-0.5">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="-1" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">−</button>
-                              <input type="number" inputmode="numeric" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" value="${set.reps}" class="w-full min-w-0 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="1" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">+</button>
+                          <div class="flex-1 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1.5">
+                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-1">Reps</div>
+                            <div class="flex items-center justify-between gap-1">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="-1" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">−</button>
+                              <input type="number" inputmode="numeric" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" value="${set.reps}" class="w-11 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="1" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">+</button>
                             </div>
                           </div>
 
-                          <button type="button" data-action="toggle-set-complete" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="w-11 h-12 shrink-0 rounded-xl border-2 flex items-center justify-center transition-all btn-tactile ${set.completed ? 'bg-neon border-neon text-black shadow-md shadow-neon/30' : 'bg-oled border-zinc-700 text-zinc-600'}" aria-label="Completar serie">
-                            <svg class="w-6 h-6 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                          <button type="button" data-action="toggle-set-complete" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="w-13 h-14 min-w-[52px] rounded-xl border-2 flex items-center justify-center transition-all btn-tactile ${set.completed ? 'bg-neon border-neon text-black shadow-md shadow-neon/30' : 'bg-oled border-zinc-700 text-zinc-600'}" aria-label="Completar serie">
+                            <svg class="w-7 h-7 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                               <polyline points="20 6 9 17 4 12"/>
                             </svg>
                           </button>
@@ -1209,10 +1158,10 @@
         return `
           <div class="bg-card border border-borderSubtle rounded-2xl p-3 mb-4">
             <div class="flex bg-oled p-1 rounded-xl border border-borderSubtle mb-2.5">
-              <button type="button" data-action="select-split" data-split="ppl" class="flex-1 py-2.5 rounded-lg text-xs font-extrabold transition-colors ${state.activeSplitId === 'ppl' ? 'bg-neon text-black' : 'text-zinc-400'}">
+              <button type="button" data-action="select-routine-split" data-split="ppl" class="flex-1 py-2.5 rounded-lg text-xs font-extrabold transition-colors ${state.activeSplitId === 'ppl' ? 'bg-neon text-black' : 'text-zinc-400'}">
                 Rutina PPL
               </button>
-              <button type="button" data-action="select-split" data-split="ul" class="flex-1 py-2.5 rounded-lg text-xs font-extrabold transition-colors ${state.activeSplitId === 'ul' ? 'bg-neon text-black' : 'text-zinc-400'}">
+              <button type="button" data-action="select-routine-split" data-split="ul" class="flex-1 py-2.5 rounded-lg text-xs font-extrabold transition-colors ${state.activeSplitId === 'ul' ? 'bg-neon text-black' : 'text-zinc-400'}">
                 Rutina Upper / Lower
               </button>
             </div>
@@ -1301,8 +1250,7 @@
         state.history.forEach(session => {
           session.exercises.forEach(ex => {
             if (!uniqueMap.has(ex.name)) {
-              const m = (!ex.muscle || ex.muscle === 'Brazos') ? inferMuscleGroup(ex.name) : ex.muscle;
-              uniqueMap.set(ex.name, m);
+              uniqueMap.set(ex.name, ex.muscle || inferMuscleGroup(ex.name));
             }
           });
         });
@@ -1325,14 +1273,37 @@
           `;
         }
 
-        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps'];
+        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos'];
         const filtered = allRecorded.filter(item => {
           const matchM = state.progressFilter.muscle === 'Todos' || item.muscle === state.progressFilter.muscle;
           const matchQ = !state.progressFilter.search || item.name.toLowerCase().includes(state.progressFilter.search.toLowerCase());
           return matchM && matchQ;
         });
 
-        const listToUse = filtered.length > 0 ? filtered : allRecorded;
+        const hasFilterActive = state.progressFilter.muscle !== 'Todos' || Boolean((state.progressFilter.search || '').trim());
+        if (filtered.length === 0 && hasFilterActive) {
+          return `
+            <div class="bg-card border border-borderSubtle rounded-2xl p-3 mb-4">
+              <input type="text" data-input="progress-search" value="${escapeAttr(state.progressFilter.search)}" placeholder="Buscar ejercicio en historial..." class="w-full bg-oled border border-borderSubtle rounded-xl px-3.5 py-2.5 text-white mb-2.5 focus:border-neon focus:outline-none">
+              <div class="flex gap-1.5 overflow-x-auto pb-1">
+                ${muscles.map(m => `
+                  <button type="button" data-action="progress-muscle" data-muscle="${m}" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold btn-tactile ${state.progressFilter.muscle === m ? 'bg-neon text-black' : 'bg-oled border border-borderSubtle text-zinc-400'}">
+                    ${m}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="bg-card border border-borderSubtle rounded-2xl p-6 text-center">
+              <p class="text-sm font-bold text-zinc-200">Sin ejercicios para este filtro</p>
+              <p class="text-xs text-zinc-400 mt-1">No hay registros en "${escapeAttr(state.progressFilter.muscle)}"${state.progressFilter.search ? ` con "${escapeAttr(state.progressFilter.search)}"` : ''}.</p>
+              <button type="button" data-action="reset-progress-filters" class="mt-4 px-4 py-2.5 rounded-xl bg-cardSub border border-borderSubtle text-xs font-bold text-neon btn-tactile">
+                Mostrar todos
+              </button>
+            </div>
+          `;
+        }
+
+        const listToUse = filtered;
         if (!state.progressFilter.selectedExercise || !listToUse.some(e => e.name === state.progressFilter.selectedExercise)) {
           state.progressFilter.selectedExercise = listToUse[0].name;
           state.progressFilter.selectedPointIdx = null;
@@ -1581,7 +1552,7 @@
                         <h4 class="text-sm font-extrabold text-white mt-0.5">${escapeAttr(item.dayName)}</h4>
                       </div>
                       <div class="text-right">
-                        <div class="text-xs font-mono font-bold text-white">${item.totalVolume.toLocaleString('es-ES')} kg</div>
+                        <div class="text-xs font-mono font-bold text-white">${(item.totalVolume || 0).toLocaleString('es-ES')} kg</div>
                         <div class="text-[11px] text-zinc-400">${durMin} min • ${item.totalSets} series</div>
                       </div>
                     </div>
@@ -1693,13 +1664,29 @@
         toastTimer = setTimeout(() => banner.classList.add('hidden'), 2200);
       }
 
+      function applySplitSwitch(splitId) {
+        if (state.activeSplitId !== splitId) {
+          state.activeSplitId = splitId;
+          state.routineEditDayIdx = 0;
+          state.activeDayId = state.routines[splitId].days[0].id;
+          buildSessionFromActiveDay(false);
+          renderCurrentTab();
+        }
+      }
+
+      function applyDaySwitch(dayId) {
+        if (state.activeDayId !== dayId) {
+          state.activeDayId = dayId;
+          const idx = state.routines[state.activeSplitId].days.findIndex(d => d.id === dayId);
+          if (idx >= 0) state.routineEditDayIdx = idx;
+          buildSessionFromActiveDay(false);
+          renderCurrentTab();
+        }
+      }
+
       function renderExercisePickerModal() {
-        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps', 'Core'];
-        const catalog = getFullExerciseCatalog().map(item => ({
-          ...item,
-          muscle: item.muscle === 'Brazos' ? inferMuscleGroup(item.name) : item.muscle
-        }));
-        const filtered = catalog.filter(item => {
+        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos'];
+        const filtered = EXERCISE_CATALOG.filter(item => {
           const matchM = state.picker.muscle === 'Todos' || item.muscle === state.picker.muscle;
           const matchQ = !state.picker.query || item.name.toLowerCase().includes(state.picker.query.toLowerCase());
           return matchM && matchQ;
@@ -1722,24 +1709,14 @@
           </div>
 
           <div class="max-h-52 overflow-y-auto space-y-1.5 mb-3 pr-1">
-            ${filtered.length === 0 ? `
-              <div class="text-center py-6 text-xs text-zinc-500">No se encontraron ejercicios con ese filtro.</div>
-            ` : filtered.map(item => `
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-action="pick-catalog-ex" data-name="${escapeAttr(item.name)}" data-muscle="${escapeAttr(item.muscle)}" data-rest="${item.restSec}" data-reps="${escapeAttr(item.repRange)}" class="flex-1 min-w-0 text-left p-3 rounded-xl bg-oled border ${item.isCustom ? 'border-iosBlue/40' : 'border-borderSubtle'} hover:border-neon flex items-center justify-between gap-2 btn-tactile">
-                  <div class="min-w-0 pointer-events-none">
-                    <div class="flex items-center gap-1.5">
-                      <span class="text-xs font-bold text-white truncate">${escapeAttr(item.name)}</span>
-                      ${item.isCustom ? '<span class="shrink-0 text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-iosBlue/20 text-iosBlue">Guardado</span>' : ''}
-                    </div>
-                    <div class="text-[10px] text-zinc-400 mt-0.5">${escapeAttr(item.muscle)} • ${escapeAttr(item.repRange)} reps • ${item.restSec}s</div>
-                  </div>
-                  <span class="text-neon font-extrabold text-sm shrink-0 pointer-events-none">+</span>
-                </button>
-                ${item.isCustom ? `
-                  <button type="button" data-action="delete-custom-catalog-ex" data-name="${escapeAttr(item.name)}" class="w-10 h-12 shrink-0 rounded-xl bg-red-950/30 border border-red-900/50 text-red-400 flex items-center justify-center text-xs font-bold btn-tactile" title="Borrar de mi base de datos">✕</button>
-                ` : ''}
-              </div>
+            ${filtered.map(item => `
+              <button type="button" data-action="pick-catalog-ex" data-name="${escapeAttr(item.name)}" data-muscle="${escapeAttr(item.muscle)}" data-rest="${item.restSec}" data-reps="${escapeAttr(item.repRange)}" class="w-full text-left p-3 rounded-xl bg-oled border border-borderSubtle hover:border-neon flex items-center justify-between gap-2 btn-tactile">
+                <div class="min-w-0 pointer-events-none">
+                  <div class="text-xs font-bold text-white truncate">${escapeAttr(item.name)}</div>
+                  <div class="text-[10px] text-zinc-400">${escapeAttr(item.muscle)} • ${escapeAttr(item.repRange)} reps • ${item.restSec}s</div>
+                </div>
+                <span class="text-neon font-extrabold text-sm shrink-0 pointer-events-none">+</span>
+              </button>
             `).join('')}
           </div>
 
@@ -1778,49 +1755,9 @@
           case 'timer-toggle':
             toggleTimerPause();
             break;
-          case 'timer-reset-idle':
-            resetRestTimerIdle();
-            showToast('Reiniciado a 120s');
+          case 'timer-adjust':
+            adjustRestTimer(parseInt(btn.dataset.delta, 10));
             break;
-          case 'timer-edit-custom':
-            openModal(`
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-extrabold text-white">Modificar Temporizador</h3>
-                <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-cardSub text-zinc-300 flex items-center justify-center">✕</button>
-              </div>
-              <p class="text-xs text-zinc-400 mb-3">Indica los segundos que quieres poner ahora mismo (o guárdalo como predeterminado):</p>
-              <div class="bg-oled border border-borderSubtle rounded-2xl p-3.5 mb-4">
-                <label for="inp-direct-timer-sec" class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Segundos</label>
-                <input id="inp-direct-timer-sec" type="number" min="5" max="900" step="5" value="${state.timer.remaining}" class="w-full bg-card border border-borderSubtle rounded-xl px-3 py-3 text-center font-mono text-xl font-extrabold text-white focus:border-neon focus:outline-none">
-              </div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" data-action="apply-direct-timer-sec" class="py-3.5 rounded-xl bg-iosBlue text-white text-xs font-extrabold btn-tactile">
-                  Poner ahora
-                </button>
-                <button type="button" data-action="save-direct-timer-default" class="py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">
-                  Fijar predeterminado
-                </button>
-              </div>
-            `);
-            break;
-          case 'apply-direct-timer-sec': {
-            const inp = document.getElementById('inp-direct-timer-sec');
-            const sec = Math.max(5, Math.min(900, parseInt(inp ? inp.value : state.timer.remaining, 10) || 120));
-            setCustomTimerSeconds(sec);
-            closeModal();
-            showToast(`Tiempo puesto en ${sec}s`);
-            break;
-          }
-          case 'save-direct-timer-default': {
-            const inp = document.getElementById('inp-direct-timer-sec');
-            const sec = Math.max(5, Math.min(900, parseInt(inp ? inp.value : state.timer.defaultDuration, 10) || 120));
-            state.timer.defaultDuration = sec;
-            setCustomTimerSeconds(sec);
-            saveState();
-            closeModal();
-            showToast(`Predeterminado: ${sec}s`);
-            break;
-          }
           case 'timer-skip':
             skipRestTimer();
             break;
@@ -1837,13 +1774,6 @@
                   </button>
                 `).join('')}
               </div>
-              <div class="bg-oled border border-borderSubtle rounded-2xl p-3 mb-3">
-                <label for="inp-custom-rest-sec" class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Predeterminado exacto (segundos)</label>
-                <div class="flex items-center gap-2">
-                  <input id="inp-custom-rest-sec" type="number" min="5" max="900" step="5" value="${state.timer.defaultDuration}" class="flex-1 bg-card border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono font-bold text-white focus:border-neon focus:outline-none">
-                  <button type="button" data-action="save-custom-rest-sec" class="px-4 py-2.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Guardar</button>
-                </div>
-              </div>
               <button type="button" data-action="test-beep" class="w-full py-3 rounded-xl bg-cardSub border border-borderSubtle text-xs font-bold text-zinc-200 btn-tactile">
                 🔊 Probar alerta sonora
               </button>
@@ -1858,43 +1788,72 @@
             showToast(`Descanso: ${sec}s`);
             break;
           }
-          case 'save-custom-rest-sec': {
-            const inp = document.getElementById('inp-custom-rest-sec');
-            const sec = Math.max(5, Math.min(900, parseInt(inp ? inp.value : state.timer.defaultDuration, 10) || 90));
-            state.timer.defaultDuration = sec;
-            saveState();
-            closeModal();
-            resetRestTimerIdle();
-            showToast(`Predeterminado: ${sec}s`);
-            break;
-          }
           case 'test-beep':
             playBeep('finish');
             break;
 
-          /* Entrenamiento en vivo */
-          case 'select-split': {
+          /* Entrenamiento en vivo (protegido contra reinicios accidentales) */
+          case 'request-select-split': {
+            const splitId = btn.dataset.split;
+            if (state.activeSplitId === splitId) break;
+            if (hasCompletedSetsInSession(state.activeSession)) {
+              openModal(`
+                <h3 class="text-lg font-extrabold text-white mb-2">¿Cambiar de rutina?</h3>
+                <p class="text-xs text-zinc-400 mb-5">Tienes series completadas en la sesión actual y se reiniciará el reloj y el progreso en curso.</p>
+                <div class="grid grid-cols-2 gap-3">
+                  <button type="button" data-action="close-modal" class="py-3.5 rounded-xl bg-cardSub text-zinc-200 text-xs font-bold btn-tactile">Cancelar</button>
+                  <button type="button" data-action="confirm-select-split" data-split="${escapeAttr(splitId)}" class="py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Cambiar</button>
+                </div>
+              `);
+            } else {
+              applySplitSwitch(splitId);
+            }
+            break;
+          }
+
+          case 'confirm-select-split': {
+            const splitId = btn.dataset.split;
+            closeModal();
+            applySplitSwitch(splitId);
+            break;
+          }
+
+          case 'request-select-day': {
+            const dayId = btn.dataset.dayId;
+            if (state.activeDayId === dayId) break;
+            if (hasCompletedSetsInSession(state.activeSession)) {
+              openModal(`
+                <h3 class="text-lg font-extrabold text-white mb-2">¿Cambiar de día?</h3>
+                <p class="text-xs text-zinc-400 mb-5">Tienes series completadas en la sesión actual y se reiniciará el reloj y el progreso en curso.</p>
+                <div class="grid grid-cols-2 gap-3">
+                  <button type="button" data-action="close-modal" class="py-3.5 rounded-xl bg-cardSub text-zinc-200 text-xs font-bold btn-tactile">Cancelar</button>
+                  <button type="button" data-action="confirm-select-day" data-day-id="${escapeAttr(dayId)}" class="py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Cambiar</button>
+                </div>
+              `);
+            } else {
+              applyDaySwitch(dayId);
+            }
+            break;
+          }
+
+          case 'confirm-select-day': {
+            const dayId = btn.dataset.dayId;
+            closeModal();
+            applyDaySwitch(dayId);
+            break;
+          }
+
+          case 'select-routine-split': {
             const splitId = btn.dataset.split;
             if (state.activeSplitId !== splitId) {
               state.activeSplitId = splitId;
               state.routineEditDayIdx = 0;
-              state.activeDayId = state.routines[splitId].days[0].id;
-              buildSessionFromActiveDay();
+              saveState();
               renderCurrentTab();
             }
             break;
           }
-          case 'select-day': {
-            const dayId = btn.dataset.dayId;
-            if (state.activeDayId !== dayId) {
-              state.activeDayId = dayId;
-              const idx = state.routines[state.activeSplitId].days.findIndex(d => d.id === dayId);
-              if (idx >= 0) state.routineEditDayIdx = idx;
-              buildSessionFromActiveDay();
-              renderCurrentTab();
-            }
-            break;
-          }
+
           case 'toggle-weight-step':
             state.weightStep = state.weightStep === 2.5 ? 1.25 : 2.5;
             saveState();
@@ -1906,10 +1865,10 @@
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const setIdx = parseInt(btn.dataset.setIdx, 10);
             const field = btn.dataset.field;
-            const delta = parseFloat(btn.dataset.delta);
+            const delta = parseDecimalInput(btn.dataset.delta);
             const set = state.activeSession.exercises[exIdx].sets[setIdx];
             if (field === 'weight') {
-              set.weight = Math.max(0, Math.round(((parseFloat(set.weight) || 0) + delta) * 100) / 100);
+              set.weight = Math.max(0, Math.round((parseDecimalInput(set.weight) + delta) * 100) / 100);
             } else {
               set.reps = Math.max(0, (parseInt(set.reps, 10) || 0) + delta);
             }
@@ -1939,7 +1898,7 @@
             const ex = state.activeSession.exercises[exIdx];
             const last = ex.sets[ex.sets.length - 1] || { weight: 20, reps: 10 };
             ex.sets.push({
-              id: 'set_' + Math.random().toString(36).slice(2, 10),
+              id: 'set_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
               weight: last.weight,
               reps: last.reps,
               completed: false
@@ -1964,129 +1923,10 @@
             break;
           }
 
-          case 'toggle-upgrade-reminder': {
-            const exIdx = parseInt(btn.dataset.exIdx, 10);
-            const ex = state.activeSession.exercises[exIdx];
-            if (state.upgradeReminders[ex.name]) {
-              delete state.upgradeReminders[ex.name];
-              showToast('Recordatorio desactivado');
-            } else {
-              state.upgradeReminders[ex.name] = true;
-              showToast('Recordatorio activado para la próxima');
-            }
-            saveState();
-            renderCurrentTab();
-            break;
-          }
-
-          case 'apply-upgrade-weight': {
-            const exIdx = parseInt(btn.dataset.exIdx, 10);
-            const ex = state.activeSession.exercises[exIdx];
-            const step = state.weightStep || 2.5;
-            ex.sets.forEach(s => {
-              s.weight = Math.max(0, Math.round(((parseFloat(s.weight) || 0) + step) * 100) / 100);
-            });
-            delete state.upgradeReminders[ex.name];
-            saveState();
-            renderCurrentTab();
-            showToast(`+${step} kg aplicados a todas las series`);
-            break;
-          }
-
-          case 'open-edit-session-ex': {
-            const exIdx = parseInt(btn.dataset.exIdx, 10);
-            const ex = state.activeSession.exercises[exIdx];
-            const currentRepsVal = ex.sets[0] ? ex.sets[0].reps : 10;
-            openModal(`
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-extrabold text-white">Editar Ejercicio</h3>
-                <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-cardSub text-zinc-300 flex items-center justify-center">✕</button>
-              </div>
-              <div class="space-y-3">
-                <div>
-                  <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Nombre del ejercicio</label>
-                  <input id="inp-ses-ex-name" type="text" value="${escapeAttr(ex.name)}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3.5 py-3 text-white focus:border-neon focus:outline-none">
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Reps en las series</label>
-                    <input id="inp-ses-ex-reps-num" type="number" min="1" max="100" value="${currentRepsVal}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Rango objetivo</label>
-                    <input id="inp-ses-ex-reprange" type="text" value="${escapeAttr(ex.repRange || '8-12')}" placeholder="Ej. 8-12" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
-                  </div>
-                </div>
-                <label class="flex items-center gap-2.5 bg-oled border border-borderSubtle rounded-xl p-3 cursor-pointer">
-                  <input id="chk-ses-ex-sync" type="checkbox" checked class="w-5 h-5 accent-[#34C759]">
-                  <span class="text-xs text-zinc-200 font-medium">Actualizar también en la rutina guardada</span>
-                </label>
-                <button type="button" data-action="save-edit-session-ex" data-ex-idx="${exIdx}" class="w-full mt-2 py-3.5 rounded-xl bg-neon text-black text-sm font-extrabold btn-tactile">
-                  Guardar Cambios
-                </button>
-              </div>
-            `);
-            break;
-          }
-
-          case 'save-edit-session-ex': {
-            const exIdx = parseInt(btn.dataset.exIdx, 10);
-            const ex = state.activeSession.exercises[exIdx];
-            const oldName = ex.name;
-            const newName = (document.getElementById('inp-ses-ex-name').value || '').trim();
-            const newReps = Math.max(1, parseInt(document.getElementById('inp-ses-ex-reps-num').value, 10) || 10);
-            const newRepRange = (document.getElementById('inp-ses-ex-reprange').value || '').trim() || String(newReps);
-            const syncTemplate = document.getElementById('chk-ses-ex-sync').checked;
-
-            if (!newName) {
-              showToast('Escribe un nombre válido');
-              return;
-            }
-
-            if (oldName !== newName && state.upgradeReminders[oldName]) {
-              state.upgradeReminders[newName] = true;
-              delete state.upgradeReminders[oldName];
-            }
-
-            ex.name = newName;
-            ex.repRange = newRepRange;
-            ex.sets.forEach(s => {
-              s.reps = newReps;
-            });
-
-            upsertCustomExercise({
-              name: newName,
-              muscle: ex.muscle,
-              restSec: ex.restSec,
-              repRange: newRepRange
-            });
-
-            if (syncTemplate) {
-              const split = state.routines[state.activeSession.splitId];
-              const day = split && split.days.find(d => d.id === state.activeSession.dayId);
-              if (day) {
-                const tplEx = day.exercises.find(item => item.id === ex.id || item.name === oldName);
-                if (tplEx) {
-                  tplEx.name = newName;
-                  tplEx.repRange = newRepRange;
-                  tplEx.defaultReps = newReps;
-                }
-              }
-            } else {
-              state.activeSession.modifiedFromTemplate = true;
-            }
-
-            saveState();
-            closeModal();
-            renderCurrentTab();
-            showToast('Ejercicio actualizado');
-            break;
-          }
-
           case 'open-swap-modal': {
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const cur = state.activeSession.exercises[exIdx];
-            const alts = getFullExerciseCatalog().filter(c => c.muscle === cur.muscle && c.name !== cur.name);
+            const alts = EXERCISE_CATALOG.filter(c => c.muscle === cur.muscle && c.name !== cur.name);
             openModal(`
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-base font-extrabold text-white">Sustituir en Sesión</h3>
@@ -2160,8 +2000,8 @@
                 targetSets: ex.sets.length,
                 repRange: ex.repRange || '8-12',
                 restSec: ex.restSec || 90,
-                defaultWeight: ex.sets[0] ? ex.sets[0].weight : 20,
-                defaultReps: ex.sets[0] ? ex.sets[0].reps : 10,
+                defaultWeight: ex.sets[0] ? parseDecimalInput(ex.sets[0].weight) : 20,
+                defaultReps: ex.sets[0] ? (parseInt(ex.sets[0].reps, 10) || 10) : 10,
                 notes: ex.notes || ''
               }));
               state.activeSession.modifiedFromTemplate = false;
@@ -2175,7 +2015,7 @@
           case 'confirm-reset-session':
             openModal(`
               <h3 class="text-lg font-extrabold text-white mb-2">¿Reiniciar sesión actual?</h3>
-              <p class="text-xs text-zinc-400 mb-5">Se desmarcarán todas las series completadas hoy.</p>
+              <p class="text-xs text-zinc-400 mb-5">Se desmarcarán todas las series completadas hoy y se reiniciará el cronómetro.</p>
               <div class="grid grid-cols-2 gap-3">
                 <button type="button" data-action="close-modal" class="py-3.5 rounded-xl bg-cardSub text-zinc-200 text-xs font-bold btn-tactile">Cancelar</button>
                 <button type="button" data-action="exec-reset-session" class="py-3.5 rounded-xl bg-red-600 text-white text-xs font-bold btn-tactile">Reiniciar</button>
@@ -2184,7 +2024,7 @@
             break;
 
           case 'exec-reset-session':
-            buildSessionFromActiveDay();
+            buildSessionFromActiveDay(false);
             skipRestTimer();
             closeModal();
             renderCurrentTab();
@@ -2201,7 +2041,7 @@
               if (done.length > 0) {
                 totalSetsDone += done.length;
                 const prev = getExerciseHistoryStats(ex.name);
-                const maxW = Math.max(...done.map(s => parseFloat(s.weight) || 0));
+                const maxW = Math.max(...done.map(s => parseDecimalInput(s.weight)));
                 const maxE1 = Math.max(...done.map(s => calculateEpley1RM(s.weight, s.reps)));
 
                 if (prev && prev.points.length > 0) {
@@ -2217,12 +2057,12 @@
                 completedExercises.push({
                   name: ex.name,
                   muscle: ex.muscle || 'General',
-                  sets: done.map(s => ({ weight: parseFloat(s.weight) || 0, reps: parseInt(s.reps, 10) || 0 }))
+                  sets: done.map(s => ({ weight: parseDecimalInput(s.weight), reps: parseInt(s.reps, 10) || 0 }))
                 });
 
                 const lastS = done[done.length - 1];
                 state.lastRecords[ex.name] = {
-                  weight: parseFloat(lastS.weight) || 0,
+                  weight: parseDecimalInput(lastS.weight),
                   reps: parseInt(lastS.reps, 10) || 0
                 };
               }
@@ -2253,7 +2093,7 @@
             });
 
             skipRestTimer();
-            buildSessionFromActiveDay();
+            buildSessionFromActiveDay(false);
             saveState();
 
             openModal(`
@@ -2305,7 +2145,7 @@
 
           case 'train-this-day':
             state.activeDayId = btn.dataset.dayId;
-            buildSessionFromActiveDay();
+            buildSessionFromActiveDay(false);
             switchTab('workout');
             showToast('Sesión cargada');
             break;
@@ -2340,12 +2180,13 @@
               return;
             }
             const split = state.routines[state.activeSplitId];
+            const stamp = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
             split.days.push({
-              id: 'day_' + Date.now(),
+              id: 'day_' + stamp,
               name,
               focus,
               exercises: [
-                { id: 'ex_' + Date.now(), name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: '' }
+                { id: 'ex_' + stamp, name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: '' }
               ]
             });
             state.routineEditDayIdx = split.days.length - 1;
@@ -2402,7 +2243,7 @@
             const dayIdx = parseInt(btn.dataset.dayIdx, 10);
             const split = state.routines[state.activeSplitId];
             const copy = JSON.parse(JSON.stringify(split.days[dayIdx]));
-            copy.id = 'day_' + Date.now();
+            copy.id = 'day_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
             copy.name = `${copy.name} (Copia)`;
             split.days.push(copy);
             state.routineEditDayIdx = split.days.length - 1;
@@ -2435,7 +2276,7 @@
               state.routineEditDayIdx = 0;
               if (state.activeDayId === delId) {
                 state.activeDayId = split.days[0].id;
-                buildSessionFromActiveDay();
+                buildSessionFromActiveDay(false);
               }
               saveState();
               closeModal();
@@ -2449,8 +2290,7 @@
             const dayIdx = parseInt(btn.dataset.dayIdx, 10);
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const ex = state.routines[state.activeSplitId].days[dayIdx].exercises[exIdx];
-            const muscles = ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps', 'Core'];
-            const currentMuscle = ex.muscle === 'Brazos' ? inferMuscleGroup(ex.name) : (ex.muscle || 'General');
+            const muscles = ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos', 'Core'];
             openModal(`
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-extrabold text-white">Editar Ejercicio</h3>
@@ -2465,12 +2305,12 @@
                   <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Grupo Muscular</label>
                     <select id="inp-edit-ex-muscle" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-3 text-white">
-                      ${muscles.map(m => `<option value="${m}" ${currentMuscle === m ? 'selected' : ''}>${m}</option>`).join('')}
+                      ${muscles.map(m => `<option value="${m}" ${(ex.muscle || 'General') === m ? 'selected' : ''}>${m}</option>`).join('')}
                     </select>
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Peso Base (kg)</label>
-                    <input id="inp-edit-ex-weight" type="number" step="0.5" value="${ex.defaultWeight || 20}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white">
+                    <input id="inp-edit-ex-weight" type="text" inputmode="decimal" value="${escapeAttr(ex.defaultWeight || 20)}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white">
                   </div>
                 </div>
                 <div class="grid grid-cols-3 gap-2.5">
@@ -2508,14 +2348,15 @@
             if (!name) return;
             ex.name = name;
             ex.muscle = document.getElementById('inp-edit-ex-muscle').value;
-            ex.defaultWeight = Math.max(0, parseFloat(document.getElementById('inp-edit-ex-weight').value) || 0);
+            ex.defaultWeight = Math.max(0, parseDecimalInput(document.getElementById('inp-edit-ex-weight').value));
             ex.targetSets = Math.max(1, parseInt(document.getElementById('inp-edit-ex-sets').value, 10) || 3);
             ex.repRange = (document.getElementById('inp-edit-ex-reps').value || '').trim() || '8-12';
             ex.restSec = Math.max(15, parseInt(document.getElementById('inp-edit-ex-rest').value, 10) || 90);
             ex.notes = (document.getElementById('inp-edit-ex-notes').value || '').trim();
-            upsertCustomExercise(ex);
             saveState();
-            if (state.activeDayId === day.id) buildSessionFromActiveDay();
+            if (state.activeDayId === day.id) {
+              buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+            }
             closeModal();
             renderCurrentTab();
             showToast('Ejercicio actualizado');
@@ -2533,7 +2374,9 @@
               day.exercises[exIdx] = day.exercises[target];
               day.exercises[target] = tmp;
               saveState();
-              if (state.activeDayId === day.id) buildSessionFromActiveDay();
+              if (state.activeDayId === day.id) {
+                buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+              }
               renderCurrentTab();
             }
             break;
@@ -2549,7 +2392,9 @@
             }
             day.exercises.splice(exIdx, 1);
             saveState();
-            if (state.activeDayId === day.id) buildSessionFromActiveDay();
+            if (state.activeDayId === day.id) {
+              buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+            }
             renderCurrentTab();
             showToast('Ejercicio eliminado');
             break;
@@ -2569,7 +2414,7 @@
           case 'exec-restore-routines':
             state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
             state.routineEditDayIdx = 0;
-            buildSessionFromActiveDay();
+            buildSessionFromActiveDay(false);
             saveState();
             closeModal();
             renderCurrentTab();
@@ -2591,20 +2436,12 @@
             renderExercisePickerModal();
             break;
 
-          case 'delete-custom-catalog-ex': {
-            const targetName = btn.dataset.name;
-            state.customExercises = (state.customExercises || []).filter(c => c.name !== targetName);
-            saveState();
-            renderExercisePickerModal();
-            showToast('Eliminado de la base de datos');
-            break;
-          }
-
           case 'pick-catalog-ex': {
             const name = btn.dataset.name;
             const muscle = btn.dataset.muscle;
             const restSec = parseInt(btn.dataset.rest, 10) || 90;
             const repRange = btn.dataset.reps || '8-12';
+            const stamp = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 
             if (state.picker.targetType === 'swap') {
               const ex = state.activeSession.exercises[state.picker.swapExIdx];
@@ -2621,23 +2458,23 @@
               const w = lastRec ? lastRec.weight : 20;
               const r = lastRec ? lastRec.reps : 10;
               state.activeSession.exercises.push({
-                id: 'ex_' + Date.now(),
+                id: 'ex_' + stamp,
                 name,
                 muscle,
                 repRange,
                 restSec,
                 notes: '',
                 sets: [
-                  { id: 's1_' + Date.now(), weight: w, reps: r, completed: false },
-                  { id: 's2_' + Date.now(), weight: w, reps: r, completed: false },
-                  { id: 's3_' + Date.now(), weight: w, reps: r, completed: false }
+                  { id: 's1_' + stamp, weight: w, reps: r, completed: false },
+                  { id: 's2_' + stamp, weight: w, reps: r, completed: false },
+                  { id: 's3_' + stamp, weight: w, reps: r, completed: false }
                 ]
               });
               state.activeSession.modifiedFromTemplate = true;
             } else {
               const day = state.routines[state.activeSplitId].days[state.picker.dayIdx];
               day.exercises.push({
-                id: 'ex_' + Date.now(),
+                id: 'ex_' + stamp,
                 name,
                 muscle,
                 targetSets: 3,
@@ -2647,7 +2484,9 @@
                 defaultReps: 10,
                 notes: ''
               });
-              if (state.activeDayId === day.id) buildSessionFromActiveDay();
+              if (state.activeDayId === day.id) {
+                buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+              }
             }
 
             saveState();
@@ -2676,8 +2515,7 @@
                       <option value="Espalda">Espalda</option>
                       <option value="Pierna">Pierna</option>
                       <option value="Hombro">Hombro</option>
-                      <option value="Bíceps">Bíceps</option>
-                      <option value="Tríceps">Tríceps</option>
+                      <option value="Brazos">Brazos</option>
                       <option value="Core">Core</option>
                     </select>
                   </div>
@@ -2713,9 +2551,7 @@
               showToast('Escribe un nombre');
               return;
             }
-            if (typeof upsertCustomExercise === 'function') {
-              upsertCustomExercise({ name, muscle, restSec, repRange });
-            }
+            const stamp = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
             if (state.picker.targetType === 'swap') {
               const ex = state.activeSession.exercises[state.picker.swapExIdx];
               ex.name = name;
@@ -2726,25 +2562,34 @@
             } else if (state.picker.targetType === 'session') {
               const setsArr = [];
               for (let i = 0; i < setsCount; i++) {
-                setsArr.push({ id: 's_' + Math.random().toString(36).slice(2, 9), weight: 20, reps: 10, completed: false });
+                setsArr.push({ id: 's_' + stamp + '_' + i, weight: 20, reps: 10, completed: false });
               }
-              state.activeSession.exercises.push({ id: 'ex_' + Date.now(), name, muscle, repRange, restSec, notes: '', sets: setsArr });
+              state.activeSession.exercises.push({ id: 'ex_' + stamp, name, muscle, repRange, restSec, notes: '', sets: setsArr });
               state.activeSession.modifiedFromTemplate = true;
             } else {
               const day = state.routines[state.activeSplitId].days[state.picker.dayIdx];
-              day.exercises.push({ id: 'ex_' + Date.now(), name, muscle, targetSets: setsCount, repRange, restSec, defaultWeight: 20, defaultReps: 10, notes: '' });
-              if (state.activeDayId === day.id) buildSessionFromActiveDay();
+              day.exercises.push({ id: 'ex_' + stamp, name, muscle, targetSets: setsCount, repRange, restSec, defaultWeight: 20, defaultReps: 10, notes: '' });
+              if (state.activeDayId === day.id) {
+                buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+              }
             }
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Guardado en tu base de datos');
+            showToast('Ejercicio guardado');
             break;
           }
 
           /* Evolución y Gráficas */
           case 'progress-muscle':
             state.progressFilter.muscle = btn.dataset.muscle;
+            state.progressFilter.selectedPointIdx = null;
+            renderCurrentTab();
+            break;
+
+          case 'reset-progress-filters':
+            state.progressFilter.muscle = 'Todos';
+            state.progressFilter.search = '';
             state.progressFilter.selectedPointIdx = null;
             renderCurrentTab();
             break;
@@ -2777,6 +2622,7 @@
           case 'delete-history-item': {
             const idx = parseInt(btn.dataset.histIdx, 10);
             state.history.splice(idx, 1);
+            rebuildLastRecordsFromHistory();
             saveState();
             renderCurrentTab();
             showToast('Registro eliminado');
@@ -2796,6 +2642,7 @@
 
           case 'exec-clear-history':
             state.history = [];
+            state.lastRecords = {};
             state.progressFilter.selectedExercise = '';
             saveState();
             closeModal();
@@ -2817,6 +2664,7 @@
             const existing = new Set(state.history.map(h => h.id));
             const toAdd = demos.filter(d => !existing.has(d.id)).reverse();
             state.history = [...toAdd, ...state.history];
+            rebuildLastRecordsFromHistory();
             saveState();
             switchTab('progress');
             showToast('Datos demo cargados');
@@ -2824,7 +2672,7 @@
           }
 
           case 'export-json': {
-            const payload = JSON.stringify({ app: 'GymTrack Pro', exportedAt: new Date().toISOString(), routines: state.routines, customExercises: state.customExercises, history: state.history, lastRecords: state.lastRecords, upgradeReminders: state.upgradeReminders }, null, 2);
+            const payload = JSON.stringify({ app: 'GymTrack Pro', exportedAt: new Date().toISOString(), routines: state.routines, history: state.history, lastRecords: state.lastRecords }, null, 2);
             const blob = new Blob([payload], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2850,26 +2698,64 @@
             `);
             break;
 
-          case 'exec-import-json':
+          case 'exec-import-json': {
+            const snapshot = {
+              routines: JSON.parse(JSON.stringify(state.routines)),
+              history: JSON.parse(JSON.stringify(state.history)),
+              lastRecords: JSON.parse(JSON.stringify(state.lastRecords)),
+              activeSplitId: state.activeSplitId,
+              activeDayId: state.activeDayId,
+              activeSession: state.activeSession ? JSON.parse(JSON.stringify(state.activeSession)) : null
+            };
             try {
               const parsed = JSON.parse((document.getElementById('inp-import-json').value || '').trim());
-              if (parsed.routines) state.routines = parsed.routines;
-              if (parsed.customExercises) state.customExercises = parsed.customExercises;
-              if (parsed.history) state.history = parsed.history;
-              if (parsed.lastRecords) state.lastRecords = parsed.lastRecords;
-              if (parsed.upgradeReminders) state.upgradeReminders = parsed.upgradeReminders;
-              buildSessionFromActiveDay();
+              if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                throw new Error('Estructura raíz inválida');
+              }
+              if (parsed.routines !== undefined) {
+                const cleanRoutines = sanitizeRoutines(parsed.routines);
+                if (!cleanRoutines) throw new Error('Rutinas inválidas');
+                state.routines = cleanRoutines;
+              }
+              if (parsed.history !== undefined) {
+                if (!Array.isArray(parsed.history)) throw new Error('Historial inválido');
+                state.history = parsed.history;
+              }
+              if (parsed.lastRecords !== undefined) {
+                if (!parsed.lastRecords || typeof parsed.lastRecords !== 'object' || Array.isArray(parsed.lastRecords)) {
+                  throw new Error('Últimos registros inválidos');
+                }
+                state.lastRecords = parsed.lastRecords;
+              } else {
+                rebuildLastRecordsFromHistory();
+              }
+              if (!state.routines[state.activeSplitId]) {
+                state.activeSplitId = 'ppl';
+              }
+              const validDays = state.routines[state.activeSplitId].days;
+              if (!validDays.some(d => d.id === state.activeDayId)) {
+                state.activeDayId = validDays[0].id;
+              }
+              buildSessionFromActiveDay(false);
               saveState();
               closeModal();
               renderCurrentTab();
               showToast('Datos restaurados');
             } catch (err) {
+              state.routines = snapshot.routines;
+              state.history = snapshot.history;
+              state.lastRecords = snapshot.lastRecords;
+              state.activeSplitId = snapshot.activeSplitId;
+              state.activeDayId = snapshot.activeDayId;
+              state.activeSession = snapshot.activeSession;
               showToast('JSON inválido');
             }
             break;
+          }
         }
       });
 
+      // Delegación global para inputs de texto/números en vivo
       document.addEventListener('input', function(e) {
         const el = e.target;
         if (!el || !el.dataset.input) return;
@@ -2880,7 +2766,7 @@
           const field = el.dataset.field;
           const set = state.activeSession.exercises[exIdx].sets[setIdx];
           if (field === 'weight') {
-            set.weight = Math.max(0, parseFloat(el.value) || 0);
+            set.weight = Math.max(0, parseDecimalInput(el.value));
           } else {
             set.reps = Math.max(0, parseInt(el.value, 10) || 0);
           }
@@ -2908,6 +2794,7 @@
         }
       });
 
+      // Delegación global para selectores (<select>)
       document.addEventListener('change', function(e) {
         const el = e.target;
         if (!el || !el.dataset.change) return;
@@ -2925,6 +2812,11 @@
        * ==========================================================================
        */
       function init() {
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('portrait').catch(() => {});
+          }
+        } catch (e) {}
         loadState();
         setupDynamicPWA();
         startSessionClock();
