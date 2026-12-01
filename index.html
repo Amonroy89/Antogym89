@@ -456,13 +456,14 @@
       }
 
       function sanitizeRoutines(candidate) {
-        if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+        if (!candidate || typeof candidate !== 'object') {
           return null;
         }
         const fallback = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
         const out = {};
+
         const normalizeDayDedupKey = (dayObj, idx) => {
-          const rawName = String((dayObj && dayObj.name) || '')
+          const rawName = String((dayObj && (dayObj.name || dayObj.title || dayObj.dayName)) || '')
             .toLowerCase()
             .replace(/\([^)]*\)/g, ' ')
             .replace(/[^a-z0-9áéíóúüñ]+/gi, ' ')
@@ -470,31 +471,63 @@
           return rawName || `dia_${idx + 1}`;
         };
 
-        ['ppl', 'ul'].forEach(key => {
-          const item = candidate[key];
-          if (item && typeof item === 'object' && Array.isArray(item.days) && item.days.length > 0) {
-            const seenDayKeys = new Set();
-            const validDays = item.days
-              .filter(d => d && typeof d === 'object')
-              .map((d, dIdx) => ({
+        const normalizeExerciseItem = (ex, key, dIdx, exIdx) => {
+          if (typeof ex === 'string' && ex.trim()) {
+            const nameStr = ex.trim();
+            return {
+              id: `${key}_ex_${dIdx + 1}_${exIdx + 1}`,
+              name: nameStr,
+              muscle: inferMuscleGroup(nameStr),
+              targetSets: 3,
+              repRange: '8-12',
+              restSec: 90,
+              defaultWeight: 20,
+              defaultReps: 10,
+              notes: ''
+            };
+          }
+          if (!ex || typeof ex !== 'object') return null;
+          const nameStr = String(ex.name || ex.title || ex.exercise || `Ejercicio ${exIdx + 1}`).trim() || `Ejercicio ${exIdx + 1}`;
+          const rawSets = ex.targetSets ?? ex.sets ?? ex.series ?? 3;
+          const setsCount = Array.isArray(rawSets)
+            ? Math.max(1, rawSets.length)
+            : Math.max(1, parseInt(rawSets, 10) || 3);
+          const firstSet = Array.isArray(rawSets) && rawSets[0] && typeof rawSets[0] === 'object' ? rawSets[0] : null;
+          const rawWeight = ex.defaultWeight ?? ex.weight ?? ex.kg ?? (firstSet ? (firstSet.weight ?? firstSet.kg) : 20);
+          const rawReps = ex.defaultReps ?? ex.reps ?? ex.repetitions ?? (firstSet ? (firstSet.reps ?? firstSet.repetitions) : 10);
+
+          return {
+            id: String(ex.id || `${key}_ex_${dIdx + 1}_${exIdx + 1}`),
+            name: nameStr,
+            muscle: String(ex.muscle || ex.group || ex.category || inferMuscleGroup(nameStr)),
+            targetSets: setsCount,
+            repRange: String(ex.repRange || ex.repsRange || ex.targetReps || `${Math.max(1, parseInt(rawReps, 10) || 10)} reps`),
+            restSec: Math.max(15, parseInt(ex.restSec ?? ex.rest ?? ex.descanso ?? 90, 10) || 90),
+            defaultWeight: Math.max(0, parseDecimalInput(rawWeight)),
+            defaultReps: Math.max(1, parseInt(rawReps, 10) || 10),
+            notes: String(ex.notes || ex.note || '')
+          };
+        };
+
+        const normalizeDaysList = (rawDays, key) => {
+          if (!Array.isArray(rawDays) || rawDays.length === 0) return [];
+          const seenDayKeys = new Set();
+          return rawDays
+            .filter(d => d && typeof d === 'object')
+            .map((d, dIdx) => {
+              const rawExList = Array.isArray(d.exercises)
+                ? d.exercises
+                : (Array.isArray(d.ejercicios) ? d.ejercicios : []);
+              const normalizedEx = rawExList
+                .map((ex, exIdx) => normalizeExerciseItem(ex, key, dIdx, exIdx))
+                .filter(Boolean);
+              return {
                 id: String(d.id || `${key}_day_${dIdx + 1}`),
-                name: String(d.name || `Día ${dIdx + 1}`),
-                focus: String(d.focus || 'Entrenamiento personalizado'),
+                name: String(d.name || d.title || d.dayName || `Día ${dIdx + 1}`),
+                focus: String(d.focus || d.description || d.enfoque || 'Entrenamiento personalizado'),
                 _dedupKey: normalizeDayDedupKey(d, dIdx),
-                exercises: Array.isArray(d.exercises) && d.exercises.length > 0
-                  ? d.exercises
-                      .filter(ex => ex && typeof ex === 'object')
-                      .map((ex, exIdx) => ({
-                        id: String(ex.id || `${key}_ex_${dIdx + 1}_${exIdx + 1}`),
-                        name: String(ex.name || `Ejercicio ${exIdx + 1}`),
-                        muscle: String(ex.muscle || inferMuscleGroup(String(ex.name || ''))),
-                        targetSets: Math.max(1, parseInt(ex.targetSets, 10) || 3),
-                        repRange: String(ex.repRange || '8-12'),
-                        restSec: Math.max(15, parseInt(ex.restSec, 10) || 90),
-                        defaultWeight: Math.max(0, parseDecimalInput(ex.defaultWeight ?? 20)),
-                        defaultReps: Math.max(1, parseInt(ex.defaultReps, 10) || 10),
-                        notes: String(ex.notes || '')
-                      }))
+                exercises: normalizedEx.length > 0
+                  ? normalizedEx
                   : [{
                       id: `${key}_ex_${dIdx + 1}_1`,
                       name: 'Press de Banca Plano (Barra)',
@@ -506,23 +539,99 @@
                       defaultReps: 10,
                       notes: ''
                     }]
-              }))
-              .filter(d => {
-                if (seenDayKeys.has(d._dedupKey)) return false;
-                seenDayKeys.add(d._dedupKey);
-                return true;
-              })
-              .map(({ _dedupKey, ...cleanDay }) => cleanDay);
-            out[key] = validDays.length > 0 ? {
-              id: key,
-              name: String(item.name || fallback[key].name),
-              description: String(item.description || fallback[key].description),
-              days: validDays
-            } : fallback[key];
-          } else {
-            out[key] = fallback[key];
+              };
+            })
+            .filter(d => {
+              if (seenDayKeys.has(d._dedupKey)) return false;
+              seenDayKeys.add(d._dedupKey);
+              return true;
+            })
+            .map(({ _dedupKey, ...cleanDay }) => cleanDay);
+        };
+
+        // Si pasan directamente un array de días o de splits
+        if (Array.isArray(candidate) && candidate.length > 0) {
+          const looksLikeSplitArray = candidate.some(item => item && typeof item === 'object' && Array.isArray(item.days));
+          if (looksLikeSplitArray) {
+            const firstSplit = candidate[0];
+            const secondSplit = candidate[1] || firstSplit;
+            out.ppl = {
+              id: 'ppl',
+              name: String(firstSplit.name || fallback.ppl.name),
+              description: String(firstSplit.description || fallback.ppl.description),
+              days: normalizeDaysList(firstSplit.days, 'ppl') || fallback.ppl.days
+            };
+            out.ul = {
+              id: 'ul',
+              name: String(secondSplit.name || fallback.ul.name),
+              description: String(secondSplit.description || fallback.ul.description),
+              days: normalizeDaysList(secondSplit.days, 'ul') || fallback.ul.days
+            };
+            return out;
+          }
+          const directDays = normalizeDaysList(candidate, 'ppl');
+          if (directDays.length > 0) {
+            out.ppl = {
+              id: 'ppl',
+              name: fallback.ppl.name,
+              description: fallback.ppl.description,
+              days: directDays
+            };
+            out.ul = fallback.ul;
+            return out;
+          }
+          return null;
+        }
+
+        // Si "routines" es un array de rutinas/días o un objeto con claves personalizadas
+        if (Array.isArray(candidate.days) && candidate.days.length > 0) {
+          const directDays = normalizeDaysList(candidate.days, 'ppl');
+          out.ppl = {
+            id: 'ppl',
+            name: String(candidate.name || fallback.ppl.name),
+            description: String(candidate.description || fallback.ppl.description),
+            days: directDays.length > 0 ? directDays : fallback.ppl.days
+          };
+          out.ul = fallback.ul;
+          return out;
+        }
+
+        const keys = Object.keys(candidate);
+        const mappedSplits = {};
+        keys.forEach(k => {
+          const val = candidate[k];
+          if (val && typeof val === 'object' && Array.isArray(val.days) && val.days.length > 0) {
+            const normKey = k.toLowerCase().includes('ul') || k.toLowerCase().includes('upper') || k.toLowerCase().includes('lower')
+              ? 'ul'
+              : (k.toLowerCase().includes('ppl') || k.toLowerCase().includes('push') || k.toLowerCase().includes('pull')
+                ? 'ppl'
+                : k);
+            mappedSplits[normKey] = {
+              id: normKey,
+              name: String(val.name || (fallback[normKey] && fallback[normKey].name) || k),
+              description: String(val.description || (fallback[normKey] && fallback[normKey].description) || 'Rutina importada'),
+              days: normalizeDaysList(val.days, normKey)
+            };
           }
         });
+
+        const hasAnyMappedSplit = Object.keys(mappedSplits).length > 0;
+        if (!hasAnyMappedSplit) {
+          return null;
+        }
+
+        ['ppl', 'ul'].forEach(key => {
+          if (mappedSplits[key] && mappedSplits[key].days.length > 0) {
+            out[key] = mappedSplits[key];
+          } else {
+            const firstAvailableKey = Object.keys(mappedSplits)[0];
+            out[key] = mappedSplits[firstAvailableKey]
+              ? JSON.parse(JSON.stringify(mappedSplits[firstAvailableKey]))
+              : fallback[key];
+            out[key].id = key;
+          }
+        });
+
         return out;
       }
 
@@ -2858,6 +2967,7 @@
               lastRecords: JSON.parse(JSON.stringify(state.lastRecords)),
               activeSplitId: state.activeSplitId,
               activeDayId: state.activeDayId,
+              routineEditDayIdx: state.routineEditDayIdx,
               activeSession: state.activeSession ? JSON.parse(JSON.stringify(state.activeSession)) : null
             };
             const errEl = document.getElementById('import-json-error');
@@ -2870,37 +2980,51 @@
               const parsed = parseJsonFlexible(rawInput);
 
               let importedSomething = false;
+              let importedRoutines = false;
 
               if (Array.isArray(parsed)) {
                 const normalizedArr = parsed.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
-                if (normalizedArr.length === 0) {
-                  throw new Error('El array JSON no contiene sesiones válidas.');
+                if (normalizedArr.length > 0) {
+                  state.history = normalizedArr;
+                  importedSomething = true;
+                } else {
+                  const cleanRoutinesFromArr = sanitizeRoutines(parsed);
+                  if (!cleanRoutinesFromArr) {
+                    throw new Error('El array JSON no contiene sesiones ni rutinas válidas.');
+                  }
+                  state.routines = cleanRoutinesFromArr;
+                  importedSomething = true;
+                  importedRoutines = true;
                 }
-                state.history = normalizedArr;
-                importedSomething = true;
               } else if (parsed && typeof parsed === 'object') {
                 const source = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
                   ? parsed.data
                   : parsed;
 
-                if (source.routines && typeof source.routines === 'object') {
-                  const cleanRoutines = sanitizeRoutines(source.routines);
+                const routinesCandidate = source.routines ?? source.rutinas ?? source.workoutPlan ?? source.plan;
+                if (routinesCandidate && typeof routinesCandidate === 'object') {
+                  const cleanRoutines = sanitizeRoutines(routinesCandidate);
                   if (!cleanRoutines) {
-                    throw new Error('El bloque "routines" no tiene días o ejercicios válidos.');
+                    throw new Error('El bloque de rutinas no tiene días o ejercicios válidos.');
                   }
                   state.routines = cleanRoutines;
                   importedSomething = true;
-                } else if (source.ppl || source.ul) {
+                  importedRoutines = true;
+                } else if (source.ppl || source.ul || Array.isArray(source.days)) {
                   const cleanRoutines = sanitizeRoutines(source);
                   if (!cleanRoutines) {
                     throw new Error('No se pudieron leer las rutinas PPL / Upper-Lower.');
                   }
                   state.routines = cleanRoutines;
                   importedSomething = true;
+                  importedRoutines = true;
                 }
 
-                if (Array.isArray(source.history)) {
-                  state.history = source.history.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
+                const historyCandidate = Array.isArray(source.history)
+                  ? source.history
+                  : (Array.isArray(source.historial) ? source.historial : (Array.isArray(source.sessions) ? source.sessions : null));
+                if (Array.isArray(historyCandidate)) {
+                  state.history = historyCandidate.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
                   importedSomething = true;
                 }
 
@@ -2917,35 +3041,41 @@
                   });
                   state.lastRecords = cleanRecords;
                   importedSomething = true;
-                } else if (Array.isArray(source.history)) {
+                } else if (Array.isArray(historyCandidate)) {
                   rebuildLastRecordsFromHistory();
                 }
 
                 if (!importedSomething) {
-                  throw new Error('No se encontraron "routines" ni "history" en el JSON.');
+                  throw new Error('No se encontraron rutinas ("routines") ni historial ("history") en el JSON.');
                 }
               } else {
                 throw new Error('El contenido debe ser un objeto o lista JSON.');
               }
 
               if (!state.routines[state.activeSplitId]) {
-                state.activeSplitId = 'ppl';
+                state.activeSplitId = Object.keys(state.routines)[0] || 'ppl';
               }
               const validDays = state.routines[state.activeSplitId].days;
               if (!validDays.some(d => d.id === state.activeDayId)) {
                 state.activeDayId = validDays[0].id;
               }
+              state.routineEditDayIdx = 0;
               buildSessionFromActiveDay(false);
               saveState();
               closeModal();
-              renderCurrentTab();
-              showToast('Datos restaurados');
+              if (importedRoutines && state.currentTab === 'history') {
+                switchTab('routines');
+              } else {
+                renderCurrentTab();
+              }
+              showToast(importedRoutines ? 'Rutinas y datos restaurados' : 'Datos restaurados');
             } catch (err) {
               state.routines = snapshot.routines;
               state.history = snapshot.history;
               state.lastRecords = snapshot.lastRecords;
               state.activeSplitId = snapshot.activeSplitId;
               state.activeDayId = snapshot.activeDayId;
+              state.routineEditDayIdx = snapshot.routineEditDayIdx;
               state.activeSession = snapshot.activeSession;
               if (errEl) {
                 errEl.textContent = `No se pudo importar: ${err && err.message ? err.message : 'JSON inválido'}`;
