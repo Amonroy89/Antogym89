@@ -477,15 +477,26 @@
         }
         const fallback = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
         const out = {};
+        const normalizeDayDedupKey = (dayObj, idx) => {
+          const rawName = String((dayObj && dayObj.name) || '')
+            .toLowerCase()
+            .replace(/\([^)]*\)/g, ' ')
+            .replace(/[^a-z0-9áéíóúüñ]+/gi, ' ')
+            .trim();
+          return rawName || `dia_${idx + 1}`;
+        };
+
         ['ppl', 'ul'].forEach(key => {
           const item = candidate[key];
           if (item && typeof item === 'object' && Array.isArray(item.days) && item.days.length > 0) {
+            const seenDayKeys = new Set();
             const validDays = item.days
               .filter(d => d && typeof d === 'object')
               .map((d, dIdx) => ({
                 id: String(d.id || `${key}_day_${dIdx + 1}`),
                 name: String(d.name || `Día ${dIdx + 1}`),
                 focus: String(d.focus || 'Entrenamiento personalizado'),
+                _dedupKey: normalizeDayDedupKey(d, dIdx),
                 exercises: Array.isArray(d.exercises) && d.exercises.length > 0
                   ? d.exercises
                       .filter(ex => ex && typeof ex === 'object')
@@ -511,7 +522,13 @@
                       defaultReps: 10,
                       notes: ''
                     }]
-              }));
+              }))
+              .filter(d => {
+                if (seenDayKeys.has(d._dedupKey)) return false;
+                seenDayKeys.add(d._dedupKey);
+                return true;
+              })
+              .map(({ _dedupKey, ...cleanDay }) => cleanDay);
             out[key] = validDays.length > 0 ? {
               id: key,
               name: String(item.name || fallback[key].name),
