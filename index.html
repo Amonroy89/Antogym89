@@ -62,12 +62,10 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Respuesta táctil instantánea sin retraso de 300ms en iOS */
     button, input, select, textarea, [data-action] {
       touch-action: manipulation;
     }
 
-    /* Evitar zoom automático en Safari iOS asegurando >= 16px en campos de formulario */
     input[type="number"], input[type="text"], select, textarea {
       font-size: 16px !important;
     }
@@ -91,7 +89,6 @@
       padding-bottom: calc(175px + env(safe-area-inset-bottom));
     }
 
-    /* Modales cerrados no bloquean jamás la pantalla */
     #custom-modal {
       display: none;
       pointer-events: none;
@@ -101,12 +98,10 @@
       pointer-events: auto;
     }
 
-    /* Toast no bloquea toques */
     #toast-banner {
       pointer-events: none;
     }
 
-    /* Animación parpadeante fin de descanso */
     @keyframes pulseAlert {
       0%, 100% { background-color: #121214; border-color: #FF9F0A; box-shadow: 0 0 18px rgba(255, 159, 10, 0.35); }
       50% { background-color: #3a2004; border-color: #ffd60a; box-shadow: 0 0 28px rgba(255, 159, 10, 0.8); }
@@ -153,7 +148,6 @@
         </div>
       </div>
 
-      <!-- Métricas en vivo -->
       <div class="flex items-center gap-2 shrink-0">
         <div class="bg-card border border-borderSubtle rounded-xl px-2.5 py-1.5 text-right">
           <div class="text-[9px] uppercase tracking-wider text-zinc-400 font-bold">Tiempo</div>
@@ -229,7 +223,7 @@
     </div>
   </nav>
 
-  <!-- MODAL GENÉRICO (Oculto con display:none y pointer-events:none cuando está cerrado) -->
+  <!-- MODAL GENÉRICO -->
   <div id="custom-modal" data-action="modal-backdrop" class="fixed inset-0 z-50 items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-4 pb-safe overflow-y-auto">
     <div id="custom-modal-box" class="w-full max-w-md bg-card border border-borderSubtle rounded-3xl p-5 shadow-2xl my-auto max-h-[85dvh] overflow-y-auto"></div>
   </div>
@@ -244,11 +238,6 @@
     (function() {
       'use strict';
 
-      /**
-       * ==========================================================================
-       * 1. ALMACENAMIENTO SEGURO CON FALLBACK EN MEMORIA RAM (SANDBOX / SAFARI)
-       * ==========================================================================
-       */
       const memoryStorage = {};
       const safeStore = {
         get(key) {
@@ -263,9 +252,7 @@
           memoryStorage[key] = value;
           try {
             window.localStorage.setItem(key, value);
-          } catch (e) {
-            // Fallback silencioso a memoria RAM si el iframe o Safari privado bloquean localStorage
-          }
+          } catch (e) {}
         }
       };
 
@@ -278,11 +265,6 @@
         SETTINGS: 'gymtrack_pro_settings_v3'
       };
 
-      /**
-       * ==========================================================================
-       * 2. CATÁLOGO DE EJERCICIOS Y RUTINAS PRECONFIGURADAS (PPL Y UPPER/LOWER)
-       * ==========================================================================
-       */
       const EXERCISE_CATALOG = [
         { name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', restSec: 150, repRange: '6-8' },
         { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', restSec: 120, repRange: '8-10' },
@@ -420,11 +402,6 @@
         }
       };
 
-      /**
-       * ==========================================================================
-       * 3. ESTADO GLOBAL DE LA APLICACIÓN
-       * ==========================================================================
-       */
       const state = {
         currentTab: 'workout',
         routines: {},
@@ -460,15 +437,22 @@
         sessionClockInterval: null
       };
 
-      /**
-       * ==========================================================================
-       * 4. PERSISTENCIA, NORMALIZACIÓN DECIMAL Y CONSTRUCCIÓN DE SESIONES
-       * ==========================================================================
-       */
       function parseDecimalInput(rawVal) {
         const normalized = String(rawVal ?? '').trim().replace(',', '.');
         const num = parseFloat(normalized);
         return Number.isFinite(num) ? num : 0;
+      }
+
+      function inferMuscleGroup(exName) {
+        const found = EXERCISE_CATALOG.find(c => c.name.toLowerCase() === exName.toLowerCase());
+        if (found) return found.muscle;
+        const low = exName.toLowerCase();
+        if (low.includes('press') && (low.includes('banca') || low.includes('inclinado') || low.includes('pecho'))) return 'Pecho';
+        if (low.includes('jalón') || low.includes('remo') || low.includes('dominada')) return 'Espalda';
+        if (low.includes('sentadilla') || low.includes('prensa') || low.includes('cuádriceps') || low.includes('femoral') || low.includes('muerto') || low.includes('talones') || low.includes('zancada')) return 'Pierna';
+        if (low.includes('militar') || low.includes('lateral') || low.includes('face') || low.includes('hombro')) return 'Hombro';
+        if (low.includes('curl') || low.includes('tríceps') || low.includes('francés')) return 'Brazos';
+        return 'General';
       }
 
       function sanitizeRoutines(candidate) {
@@ -599,12 +583,10 @@
           throw new Error('Texto vacío');
         }
 
-        // Si el usuario pegó un bloque con ```json ... ``` lo limpiamos
         if (clean.startsWith('```')) {
           clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
         }
 
-        // Si pegó "exportar json" o algo con texto antes/después del objeto o array principal
         try {
           return JSON.parse(clean);
         } catch (_) {
@@ -620,6 +602,43 @@
           }
           throw new Error('JSON mal formado');
         }
+      }
+
+      /**
+       * Persiste los cambios de ejercicios, series, pesos y repeticiones de una sesión
+       * en la plantilla del día correspondiente para que se mantengan cuando vuelva a tocar.
+       */
+      function persistSessionChangesToDayTemplate(sessionObj) {
+        if (!sessionObj || !Array.isArray(sessionObj.exercises)) return false;
+        const split = state.routines[sessionObj.splitId];
+        if (!split || !Array.isArray(split.days)) return false;
+        const day = split.days.find(d => d.id === sessionObj.dayId);
+        if (!day) return false;
+
+        day.exercises = sessionObj.exercises.map((ex, idx) => {
+          const setsList = Array.isArray(ex.sets) && ex.sets.length > 0
+            ? ex.sets
+            : [{ weight: 20, reps: 10 }];
+          const firstSet = setsList[0];
+          const lastSet = setsList[setsList.length - 1];
+          const weightVal = Math.max(0, parseDecimalInput(firstSet.weight ?? lastSet.weight ?? 20));
+          const repsVal = Math.max(1, parseInt(firstSet.reps ?? lastSet.reps ?? 10, 10) || 10);
+
+          return {
+            id: ex.id || `${day.id}_ex_${idx + 1}`,
+            name: String(ex.name || `Ejercicio ${idx + 1}`),
+            muscle: String(ex.muscle || inferMuscleGroup(String(ex.name || ''))),
+            targetSets: Math.max(1, setsList.length),
+            repRange: String(ex.repRange || `${repsVal} reps`),
+            restSec: Math.max(15, parseInt(ex.restSec, 10) || 90),
+            defaultWeight: weightVal,
+            defaultReps: repsVal,
+            notes: String(ex.notes || '')
+          };
+        });
+
+        sessionObj.modifiedFromTemplate = false;
+        return true;
       }
 
       function saveState() {
@@ -715,6 +734,10 @@
         return session.exercises.some(ex => Array.isArray(ex.sets) && ex.sets.some(s => s.completed));
       }
 
+      /**
+       * Construye una sesión nueva para el día activo usando los ejercicios y pesos
+       * guardados en la plantilla del día (que reflejan las modificaciones guardadas de hoy).
+       */
       function buildSessionFromActiveDay(preserveClock = false) {
         const split = state.routines[state.activeSplitId] || state.routines.ppl;
         let day = split.days.find(d => d.id === state.activeDayId);
@@ -735,9 +758,12 @@
           startedAt: prevStartedAt,
           modifiedFromTemplate: false,
           exercises: day.exercises.map(ex => {
+            const hasSavedDayWeight = typeof ex.defaultWeight === 'number' && !Number.isNaN(ex.defaultWeight);
             const lastRec = state.lastRecords[ex.name];
-            const baseWeight = lastRec ? lastRec.weight : (ex.defaultWeight || 20);
-            const baseReps = lastRec ? lastRec.reps : (ex.defaultReps || 10);
+            const baseWeight = hasSavedDayWeight
+              ? ex.defaultWeight
+              : (lastRec ? lastRec.weight : 20);
+            const baseReps = ex.defaultReps || (lastRec ? lastRec.reps : 10);
 
             const sets = [];
             for (let i = 0; i < (ex.targetSets || 3); i++) {
@@ -781,11 +807,6 @@
         state.lastRecords = nextRecords;
       }
 
-      /**
-       * ==========================================================================
-       * 5. PWA DINÁMICA Y AUDIO WEB AUDIO API
-       * ==========================================================================
-       */
       let currentManifestUrl = null;
 
       function setupDynamicPWA() {
@@ -871,11 +892,6 @@
         } catch (e) {}
       }
 
-      /**
-       * ==========================================================================
-       * 6. TEMPORIZADOR DE DESCANSO FLOTANTE
-       * ==========================================================================
-       */
       function startRestTimer(seconds) {
         unlockAudioContext();
         const dur = typeof seconds === 'number' ? seconds : state.timer.defaultDuration;
@@ -917,16 +933,6 @@
           }
           startRestTimer(state.timer.remaining);
           return;
-        }
-        updateTimerUI();
-      }
-
-      function adjustRestTimer(delta) {
-        unlockAudioContext();
-        state.timer.isFinished = false;
-        state.timer.remaining = Math.max(5, state.timer.remaining + delta);
-        if (state.timer.remaining > state.timer.total) {
-          state.timer.total = state.timer.remaining;
         }
         updateTimerUI();
       }
@@ -992,11 +998,6 @@
         progressEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
       }
 
-      /**
-       * ==========================================================================
-       * 7. MÉTRICAS EN VIVO Y CÁLCULOS DE PROGRESIÓN (EPLEY 1RM)
-       * ==========================================================================
-       */
       function startSessionClock() {
         if (state.sessionClockInterval) clearInterval(state.sessionClockInterval);
         updateLiveMetrics();
@@ -1032,18 +1033,6 @@
         if (w <= 0 || r <= 0) return 0;
         if (r === 1) return w;
         return Math.round(w * (1 + r / 30) * 10) / 10;
-      }
-
-      function inferMuscleGroup(exName) {
-        const found = EXERCISE_CATALOG.find(c => c.name.toLowerCase() === exName.toLowerCase());
-        if (found) return found.muscle;
-        const low = exName.toLowerCase();
-        if (low.includes('press') && (low.includes('banca') || low.includes('inclinado') || low.includes('pecho'))) return 'Pecho';
-        if (low.includes('jalón') || low.includes('remo') || low.includes('dominada')) return 'Espalda';
-        if (low.includes('sentadilla') || low.includes('prensa') || low.includes('cuádriceps') || low.includes('femoral') || low.includes('muerto') || low.includes('talones') || low.includes('zancada')) return 'Pierna';
-        if (low.includes('militar') || low.includes('lateral') || low.includes('face') || low.includes('hombro')) return 'Hombro';
-        if (low.includes('curl') || low.includes('tríceps') || low.includes('francés')) return 'Brazos';
-        return 'General';
       }
 
       function getExerciseHistoryStats(exerciseName) {
@@ -1095,11 +1084,6 @@
         return { exerciseName, points, prWeight, bestE1RM, first, last, deltaKg, deltaPct };
       }
 
-      /**
-       * ==========================================================================
-       * 8. RENDERIZADO DE VISTAS (SIN ONCLICK INLINE)
-       * ==========================================================================
-       */
       function escapeAttr(str) {
         return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       }
@@ -1135,14 +1119,10 @@
         } else if (state.currentTab === 'history') {
           subtitle.textContent = `${state.history.length} sesiones guardadas`;
           container.innerHTML = renderHistoryView();
-        } else if (state.currentTab === 'install') {
-          subtitle.textContent = 'Instalación PWA en iPhone';
-          container.innerHTML = renderInstallView();
         }
         updateLiveMetrics();
       }
 
-      /* ---------------- VISTA 1: ENTRENAR ---------------- */
       function renderWorkoutView() {
         const split = state.routines[state.activeSplitId];
         const session = state.activeSession;
@@ -1195,18 +1175,18 @@
           ${session.modifiedFromTemplate ? `
             <div class="bg-iosBlue/15 border border-iosBlue/50 rounded-2xl p-3 mb-4 flex items-center justify-between gap-2">
               <div class="text-xs text-blue-200">
-                <span class="font-bold">Entrenamiento modificado hoy.</span> ¿Guardar cambios en la plantilla?
+                <span class="font-bold">Entrenamiento modificado hoy.</span> ¿Guardar en el día para próximas veces?
               </div>
               <button type="button" data-action="sync-session-template" class="shrink-0 px-3 py-2 rounded-xl bg-iosBlue text-white text-xs font-extrabold btn-tactile">
-                Guardar en plantilla
+                Guardar en día
               </button>
             </div>
           ` : ''}
 
           <div class="space-y-4">
             ${session.exercises.map((ex, exIdx) => {
-              const lastRec = state.lastRecords[ex.name];
-              const lastText = lastRec ? `Últ: ${lastRec.weight}kg × ${lastRec.reps}` : `Obj: ${ex.repRange} reps`;
+              const firstSetWeight = ex.sets && ex.sets[0] ? ex.sets[0].weight : 0;
+              const firstSetReps = ex.sets && ex.sets[0] ? ex.sets[0].reps : 0;
               return `
                 <div class="bg-card border border-borderSubtle rounded-2xl overflow-hidden">
                   <div class="p-3.5 border-b border-borderSubtle bg-cardSub/50">
@@ -1218,7 +1198,7 @@
                         </div>
                         <h3 class="text-sm font-extrabold text-white leading-snug mt-1">${escapeAttr(ex.name)}</h3>
                         <div class="mt-1">
-                          <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-oled border border-borderSubtle text-neon font-bold">${lastText}</span>
+                          <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-oled border border-borderSubtle text-neon font-bold">Hoy: ${firstSetWeight}kg × ${firstSetReps}</span>
                         </div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
@@ -1297,7 +1277,6 @@
         `;
       }
 
-      /* ---------------- VISTA 2: RUTINAS (EDITOR DIARIO) ---------------- */
       function renderRoutinesView() {
         const split = state.routines[state.activeSplitId];
         if (state.routineEditDayIdx >= split.days.length) {
@@ -1370,7 +1349,7 @@
                       <div class="flex items-center gap-1.5 mb-1">
                         <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-oled border border-borderSubtle text-zinc-300">${escapeAttr(ex.muscle || 'General')}</span>
                         <span class="text-[11px] font-mono text-neon font-bold">${ex.targetSets} × ${escapeAttr(ex.repRange)}</span>
-                        <span class="text-[11px] font-mono text-zinc-400">• ${ex.restSec}s</span>
+                        <span class="text-[11px] font-mono text-zinc-400">• ${ex.defaultWeight ?? 20}kg • ${ex.restSec}s</span>
                       </div>
                       <div class="text-sm font-bold text-white leading-snug">${escapeAttr(ex.name)}</div>
                       ${ex.notes ? `<div class="text-[11px] text-zinc-400 mt-1">💡 ${escapeAttr(ex.notes)}</div>` : ''}
@@ -1394,7 +1373,6 @@
         `;
       }
 
-      /* ---------------- VISTA 3: EVOLUCIÓN Y GRÁFICA INTERACTIVA ---------------- */
       function renderProgressView() {
         const uniqueMap = new Map();
         state.history.forEach(session => {
@@ -1642,7 +1620,6 @@
         `;
       }
 
-      /* ---------------- VISTA 4: HISTORIAL ---------------- */
       function renderHistoryView() {
         const totalWorkouts = state.history.length;
         const totalVol = state.history.reduce((acc, item) => acc + (item.totalVolume || 0), 0);
@@ -1729,69 +1706,6 @@
         `;
       }
 
-      /* ---------------- VISTA 5: INSTALACIÓN EN iOS ---------------- */
-      function renderInstallView() {
-        const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-        return `
-          <div class="bg-card border ${isStandalone ? 'border-neon' : 'border-iosBlue/60'} rounded-2xl p-4 mb-4">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl ${isStandalone ? 'bg-neon/20 text-neon' : 'bg-iosBlue/20 text-iosBlue'} flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
-                </svg>
-              </div>
-              <div>
-                <div class="text-[11px] uppercase font-bold tracking-wider ${isStandalone ? 'text-neon' : 'text-iosBlue'}">Estado de Ejecución</div>
-                <div class="text-sm font-extrabold text-white">${isStandalone ? 'Instalada como App Nativa (Standalone)' : 'Ejecutando en Navegador'}</div>
-              </div>
-            </div>
-            <p class="text-xs text-zinc-400 mt-2.5 leading-relaxed">
-              ${isStandalone
-                ? 'Estás ejecutando GymTrack Pro a pantalla completa sin barras de navegador.'
-                : 'Añade GymTrack Pro a la pantalla de inicio de tu iPhone para usarla a pantalla completa y sin distracciones en el gimnasio.'}
-            </p>
-          </div>
-
-          <div class="bg-card border border-borderSubtle rounded-2xl p-4 space-y-4">
-            <h3 class="text-sm font-extrabold text-white">Cómo instalar en iPhone (3 pasos)</h3>
-
-            <div class="flex items-start gap-3.5">
-              <div class="w-8 h-8 rounded-full bg-cardSub border border-borderSubtle text-neon font-mono font-extrabold text-sm flex items-center justify-center shrink-0">1</div>
-              <div>
-                <div class="text-xs font-bold text-white">Abre esta página en Safari</div>
-                <p class="text-xs text-zinc-400 mt-0.5 leading-relaxed">Usa el navegador <strong>Safari</strong> de Apple en tu iPhone.</p>
-              </div>
-            </div>
-
-            <div class="flex items-start gap-3.5">
-              <div class="w-8 h-8 rounded-full bg-cardSub border border-borderSubtle text-neon font-mono font-extrabold text-sm flex items-center justify-center shrink-0">2</div>
-              <div>
-                <div class="text-xs font-bold text-white flex items-center gap-1.5">
-                  Pulsa el botón Compartir
-                  <span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-cardSub border border-borderSubtle text-iosBlue">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                  </span>
-                </div>
-                <p class="text-xs text-zinc-400 mt-0.5 leading-relaxed">En la barra inferior de Safari (cuadrado con flecha hacia arriba).</p>
-              </div>
-            </div>
-
-            <div class="flex items-start gap-3.5">
-              <div class="w-8 h-8 rounded-full bg-cardSub border border-borderSubtle text-neon font-mono font-extrabold text-sm flex items-center justify-center shrink-0">3</div>
-              <div>
-                <div class="text-xs font-bold text-white">Toca "Añadir a pantalla de inicio"</div>
-                <p class="text-xs text-zinc-400 mt-0.5 leading-relaxed">Desliza el menú hacia abajo, elige <strong>Añadir a pantalla de inicio</strong> y confirma pulsando <strong>Añadir</strong>.</p>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      /**
-       * ==========================================================================
-       * 9. GESTIÓN DE MODALES Y TOASTS
-       * ==========================================================================
-       */
       function openModal(html) {
         const modal = document.getElementById('custom-modal');
         const box = document.getElementById('custom-modal-box');
@@ -1876,11 +1790,6 @@
         `);
       }
 
-      /**
-       * ==========================================================================
-       * 10. DELEGACIÓN GLOBAL DE EVENTOS (CLICK, INPUT, CHANGE)
-       * ==========================================================================
-       */
       document.addEventListener('click', function(e) {
         if (e.target && e.target.id === 'custom-modal') {
           closeModal();
@@ -1901,7 +1810,6 @@
             switchTab(btn.dataset.tab);
             break;
 
-          /* Temporizador */
           case 'timer-toggle':
             toggleTimerPause();
             break;
@@ -1943,7 +1851,6 @@
             playBeep('finish');
             break;
 
-          /* Entrenamiento en vivo (protegido contra reinicios accidentales) */
           case 'request-select-split': {
             const splitId = btn.dataset.split;
             if (state.activeSplitId === splitId) break;
@@ -2023,6 +1930,7 @@
             } else {
               set.reps = Math.max(0, (parseInt(set.reps, 10) || 0) + delta);
             }
+            persistSessionChangesToDayTemplate(state.activeSession);
             saveState();
             renderCurrentTab();
             break;
@@ -2054,10 +1962,10 @@
               reps: last.reps,
               completed: false
             });
-            state.activeSession.modifiedFromTemplate = true;
+            persistSessionChangesToDayTemplate(state.activeSession);
             saveState();
             renderCurrentTab();
-            showToast('Serie añadida');
+            showToast('Serie añadida y guardada en el día');
             break;
           }
 
@@ -2067,7 +1975,7 @@
             const ex = state.activeSession.exercises[exIdx];
             if (ex.sets.length > 1) {
               ex.sets.splice(setIdx, 1);
-              state.activeSession.modifiedFromTemplate = true;
+              persistSessionChangesToDayTemplate(state.activeSession);
               saveState();
               renderCurrentTab();
             }
@@ -2104,10 +2012,10 @@
                   </div>
                 </div>
                 <p class="text-[11px] text-zinc-400">
-                  Si reduces el número de series, se conservarán las primeras series completadas o configuradas.
+                  Se guardará en este día para cuando te vuelva a tocar.
                 </p>
                 <button type="button" data-action="save-edit-session-ex" data-ex-idx="${exIdx}" class="w-full mt-2 py-3.5 rounded-xl bg-neon text-black text-sm font-extrabold btn-tactile">
-                  Guardar Cambios en Sesión
+                  Guardar Cambios en el Día
                 </button>
               </div>
             `);
@@ -2139,7 +2047,6 @@
             ex.restSec = targetRest;
             ex.repRange = `${targetReps} reps`;
 
-            // Aplicar repeticiones a series no completadas y ajustar cantidad de series
             const templateWeight = ex.sets.length > 0 ? parseDecimalInput(ex.sets[ex.sets.length - 1].weight) : 20;
             const currentSets = Array.isArray(ex.sets) ? ex.sets : [];
 
@@ -2164,7 +2071,7 @@
             });
 
             ex.sets = currentSets;
-            state.activeSession.modifiedFromTemplate = true;
+            persistSessionChangesToDayTemplate(state.activeSession);
 
             if (!state.timer.isRunning && !state.timer.isFinished) {
               state.timer.total = targetRest;
@@ -2175,7 +2082,7 @@
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio actualizado en sesión');
+            showToast('Guardado en el día para próximas sesiones');
             break;
           }
 
@@ -2222,11 +2129,11 @@
             if (lastRec) {
               ex.sets.forEach(s => { s.weight = lastRec.weight; s.reps = lastRec.reps; });
             }
-            state.activeSession.modifiedFromTemplate = true;
+            persistSessionChangesToDayTemplate(state.activeSession);
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio cambiado');
+            showToast('Ejercicio cambiado y guardado en el día');
             break;
           }
 
@@ -2237,33 +2144,19 @@
               return;
             }
             state.activeSession.exercises.splice(exIdx, 1);
-            state.activeSession.modifiedFromTemplate = true;
+            persistSessionChangesToDayTemplate(state.activeSession);
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio quitado');
+            showToast('Ejercicio quitado y guardado en el día');
             break;
           }
 
           case 'sync-session-template': {
-            const split = state.routines[state.activeSession.splitId];
-            const day = split && split.days.find(d => d.id === state.activeSession.dayId);
-            if (day) {
-              day.exercises = state.activeSession.exercises.map(ex => ({
-                id: ex.id,
-                name: ex.name,
-                muscle: ex.muscle || 'General',
-                targetSets: ex.sets.length,
-                repRange: ex.repRange || '8-12',
-                restSec: ex.restSec || 90,
-                defaultWeight: ex.sets[0] ? parseDecimalInput(ex.sets[0].weight) : 20,
-                defaultReps: ex.sets[0] ? (parseInt(ex.sets[0].reps, 10) || 10) : 10,
-                notes: ex.notes || ''
-              }));
-              state.activeSession.modifiedFromTemplate = false;
+            if (persistSessionChangesToDayTemplate(state.activeSession)) {
               saveState();
               renderCurrentTab();
-              showToast('Plantilla actualizada');
+              showToast('Cambios guardados en el día');
             }
             break;
           }
@@ -2337,6 +2230,8 @@
             const vol = calculateTotalVolume();
             const firstEx = completedExercises[0] ? completedExercises[0].name : '';
 
+            persistSessionChangesToDayTemplate(state.activeSession);
+
             state.history.unshift({
               id: 'hist_' + Date.now(),
               date: new Date().toISOString(),
@@ -2393,7 +2288,6 @@
             break;
           }
 
-          /* Rutinas (Editor Diario) */
           case 'select-edit-day':
             state.routineEditDayIdx = parseInt(btn.dataset.dayIdx, 10);
             renderCurrentTab();
@@ -2677,7 +2571,6 @@
             showToast('Rutinas restauradas');
             break;
 
-          /* Catálogo y Creación de Ejercicios */
           case 'open-picker':
             state.picker.targetType = btn.dataset.target || 'routine';
             state.picker.dayIdx = parseInt(btn.dataset.dayIdx || '0', 10);
@@ -2708,7 +2601,7 @@
               ex.repRange = repRange;
               ex.notes = '';
               if (lastRec) ex.sets.forEach(s => { s.weight = lastRec.weight; s.reps = lastRec.reps; });
-              state.activeSession.modifiedFromTemplate = true;
+              persistSessionChangesToDayTemplate(state.activeSession);
             } else if (state.picker.targetType === 'session') {
               const lastRec = state.lastRecords[name];
               const w = lastRec ? lastRec.weight : 20;
@@ -2726,7 +2619,7 @@
                   { id: 's3_' + stamp, weight: w, reps: r, completed: false }
                 ]
               });
-              state.activeSession.modifiedFromTemplate = true;
+              persistSessionChangesToDayTemplate(state.activeSession);
             } else {
               const day = state.routines[state.activeSplitId].days[state.picker.dayIdx];
               day.exercises.push({
@@ -2748,7 +2641,7 @@
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio añadido');
+            showToast('Ejercicio añadido y guardado en el día');
             break;
           }
 
@@ -2814,14 +2707,14 @@
               ex.muscle = muscle;
               ex.restSec = restSec;
               ex.repRange = repRange;
-              state.activeSession.modifiedFromTemplate = true;
+              persistSessionChangesToDayTemplate(state.activeSession);
             } else if (state.picker.targetType === 'session') {
               const setsArr = [];
               for (let i = 0; i < setsCount; i++) {
                 setsArr.push({ id: 's_' + stamp + '_' + i, weight: 20, reps: 10, completed: false });
               }
               state.activeSession.exercises.push({ id: 'ex_' + stamp, name, muscle, repRange, restSec, notes: '', sets: setsArr });
-              state.activeSession.modifiedFromTemplate = true;
+              persistSessionChangesToDayTemplate(state.activeSession);
             } else {
               const day = state.routines[state.activeSplitId].days[state.picker.dayIdx];
               day.exercises.push({ id: 'ex_' + stamp, name, muscle, targetSets: setsCount, repRange, restSec, defaultWeight: 20, defaultReps: 10, notes: '' });
@@ -2832,11 +2725,10 @@
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio guardado');
+            showToast('Ejercicio guardado en el día');
             break;
           }
 
-          /* Evolución y Gráficas */
           case 'progress-muscle':
             state.progressFilter.muscle = btn.dataset.muscle;
             state.progressFilter.selectedPointIdx = null;
@@ -2869,7 +2761,6 @@
             switchTab('progress');
             break;
 
-          /* Historial y Respaldo */
           case 'go-history':
             closeModal();
             switchTab('history');
@@ -2988,7 +2879,6 @@
                 state.history = normalizedArr;
                 importedSomething = true;
               } else if (parsed && typeof parsed === 'object') {
-                // Soporta tanto { routines, history, lastRecords } como { data: { routines, history } } o un objeto directo de rutinas
                 const source = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
                   ? parsed.data
                   : parsed;
@@ -3068,7 +2958,6 @@
         }
       });
 
-      // Delegación global para inputs de texto/números en vivo
       document.addEventListener('input', function(e) {
         const el = e.target;
         if (!el || !el.dataset.input) return;
@@ -3085,6 +2974,7 @@
           } else {
             set.reps = Math.max(0, parseInt(el.value, 10) || 0);
           }
+          persistSessionChangesToDayTemplate(state.activeSession);
           saveState();
           updateLiveMetrics();
         } else if (el.dataset.input === 'picker-search') {
@@ -3109,7 +2999,6 @@
         }
       });
 
-      // Delegación global para inputs de archivos y selectores en vivo
       document.addEventListener('change', function(e) {
         const el = e.target;
         if (!el) return;
@@ -3155,11 +3044,6 @@
         }
       });
 
-      /**
-       * ==========================================================================
-       * 11. ARRANQUE INICIAL DE LA APLICACIÓN
-       * ==========================================================================
-       */
       function init() {
         try {
           if (screen.orientation && typeof screen.orientation.lock === 'function') {
