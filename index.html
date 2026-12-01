@@ -82,7 +82,7 @@
     }
 
     .pt-safe {
-      padding-top: max(12px, env(safe-area-inset-top));
+      padding-top: max(36px, calc(env(safe-area-inset-top) + 28px));
     }
     .pb-safe {
       padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -139,8 +139,8 @@
 <body class="bg-oled text-zinc-100 font-sans">
 
   <!-- CABECERA FIJA SUPERIOR -->
-  <header class="sticky top-0 z-30 bg-oled/95 backdrop-blur-md border-b border-borderSubtle pt-safe px-4 pb-3">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+  <header class="sticky top-7 z-30 bg-oled border-b border-borderSubtle pt-safe px-3 pb-3">
+    <div class="max-w-[390px] mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-neon/15 border border-neon/40 flex items-center justify-center text-neon shrink-0">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -164,30 +164,29 @@
   </header>
 
   <!-- CONTENEDOR PRINCIPAL -->
-  <main id="app-content" class="max-w-lg mx-auto px-4 pt-4 main-scroll-area"></main>
+  <main id="app-content" class="max-w-[390px] mx-auto px-3 pt-4 main-scroll-area"></main>
 
   <!-- DOCK FLOTANTE DE TEMPORIZADOR DE DESCANSO -->
   <div id="rest-timer-dock" class="fixed left-0 right-0 z-30 px-3" style="bottom: calc(68px + env(safe-area-inset-bottom));">
-    <div id="rest-timer-card" class="max-w-lg mx-auto bg-card/95 backdrop-blur-lg border border-borderSubtle rounded-2xl p-2.5 shadow-2xl">
+    <div id="rest-timer-card" class="max-w-[390px] mx-auto bg-card border border-borderSubtle rounded-2xl p-2.5 shadow-2xl">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 pl-1">
-          <button type="button" data-action="timer-toggle" id="timer-play-btn" class="w-11 h-11 rounded-xl bg-cardSub border border-borderSubtle flex items-center justify-center text-amberAlert btn-tactile" aria-label="Iniciar o pausar descanso">
+        <div class="flex items-center gap-2 pl-1 min-w-0">
+          <button type="button" data-action="timer-toggle" id="timer-play-btn" class="w-10 h-10 shrink-0 rounded-xl bg-cardSub border border-borderSubtle flex items-center justify-center text-amberAlert btn-tactile" aria-label="Iniciar o pausar descanso">
             <svg id="timer-icon-play" class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             <svg id="timer-icon-pause" class="w-5 h-5 hidden pointer-events-none" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
           </button>
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span id="timer-status-label" class="text-[10px] uppercase font-bold tracking-wider text-zinc-400">Listo (90s)</span>
-              <button type="button" data-action="timer-presets" class="text-[10px] bg-iosBlue/20 text-iosBlue px-2 py-0.5 rounded-md border border-iosBlue/40 font-bold btn-tactile">Presets</button>
+              <span id="timer-status-label" class="text-[10px] uppercase font-bold tracking-wider text-zinc-400 truncate">Listo (120s)</span>
+              <button type="button" data-action="timer-presets" class="text-[10px] bg-iosBlue/20 text-iosBlue px-1.5 py-0.5 rounded-md border border-iosBlue/40 font-bold btn-tactile shrink-0">Presets</button>
             </div>
-            <div id="timer-display" class="text-2xl font-mono font-extrabold text-white leading-none mt-0.5">01:30</div>
+            <div id="timer-display" class="text-xl font-mono font-extrabold text-white leading-none mt-0.5">02:00</div>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-action="timer-adjust" data-delta="-15" class="h-11 px-2.5 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-zinc-200 btn-tactile">-15s</button>
-          <button type="button" data-action="timer-adjust" data-delta="15" class="h-11 px-2.5 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-zinc-200 btn-tactile">+15s</button>
-          <button type="button" data-action="timer-skip" class="h-11 px-3 rounded-xl bg-amberAlert/15 border border-amberAlert/40 text-xs font-bold text-amberAlert btn-tactile">Saltar</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-action="timer-reload-120" class="h-10 px-2.5 rounded-xl bg-cardSub border border-borderSubtle text-xs font-mono font-bold text-zinc-100 btn-tactile" aria-label="Recargar 120 segundos sin iniciar">120s ↻</button>
+          <button type="button" data-action="timer-skip" class="h-10 px-2.5 rounded-xl bg-amberAlert/15 border border-amberAlert/40 text-xs font-bold text-amberAlert btn-tactile">Saltar</button>
         </div>
       </div>
 
@@ -198,41 +197,34 @@
   </div>
 
   <!-- BARRA DE NAVEGACIÓN INFERIOR iOS TAB-BAR -->
-  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-oled/95 backdrop-blur-xl border-t border-borderSubtle pb-safe">
-    <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
-      <button type="button" data-action="nav-tab" data-tab="workout" class="nav-btn flex flex-col items-center justify-center gap-1 text-neon btn-tactile">
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-oled border-t border-borderSubtle pb-safe">
+    <div class="max-w-[390px] mx-auto grid grid-cols-4 gap-3 px-2 h-16">
+      <button type="button" data-action="nav-tab" data-tab="workout" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl text-neon btn-tactile">
         <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M6 8H5a4 4 0 0 0 0 8h1"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="6" y1="6" x2="6" y2="18"/><line x1="18" y1="6" x2="18" y2="18"/>
         </svg>
         <span class="text-[10px] font-bold pointer-events-none">Entrenar</span>
       </button>
 
-      <button type="button" data-action="nav-tab" data-tab="routines" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500 btn-tactile">
+      <button type="button" data-action="nav-tab" data-tab="routines" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl text-zinc-500 btn-tactile">
         <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
         </svg>
         <span class="text-[10px] font-bold pointer-events-none">Rutinas</span>
       </button>
 
-      <button type="button" data-action="nav-tab" data-tab="progress" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500 btn-tactile">
+      <button type="button" data-action="nav-tab" data-tab="progress" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl text-zinc-500 btn-tactile">
         <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
         </svg>
         <span class="text-[10px] font-bold pointer-events-none">Evolución</span>
       </button>
 
-      <button type="button" data-action="nav-tab" data-tab="history" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500 btn-tactile">
+      <button type="button" data-action="nav-tab" data-tab="history" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl text-zinc-500 btn-tactile">
         <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
         </svg>
         <span class="text-[10px] font-bold pointer-events-none">Historial</span>
-      </button>
-
-      <button type="button" data-action="nav-tab" data-tab="install" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500 btn-tactile">
-        <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
-        </svg>
-        <span class="text-[10px] font-bold pointer-events-none">Instalar</span>
       </button>
     </div>
   </nav>
@@ -458,9 +450,9 @@
           query: ''
         },
         timer: {
-          defaultDuration: 90,
-          remaining: 90,
-          total: 90,
+          defaultDuration: 120,
+          remaining: 120,
+          total: 120,
           isRunning: false,
           isFinished: false,
           intervalId: null
@@ -524,7 +516,7 @@
             const cfg = JSON.parse(rawSettings);
             state.weightStep = Number(cfg.weightStep) > 0 ? Number(cfg.weightStep) : 2.5;
             const defRest = Number(cfg.defaultRest);
-            state.timer.defaultDuration = defRest >= 15 ? defRest : 90;
+            state.timer.defaultDuration = defRest >= 15 ? defRest : 120;
             state.timer.remaining = state.timer.defaultDuration;
             state.timer.total = state.timer.defaultDuration;
           }
@@ -803,6 +795,16 @@
         updateTimerUI();
       }
 
+      function reloadTimerStopped(seconds = 120) {
+        if (state.timer.intervalId) clearInterval(state.timer.intervalId);
+        const dur = Math.max(5, Number(seconds) || 120);
+        state.timer.isRunning = false;
+        state.timer.isFinished = false;
+        state.timer.total = dur;
+        state.timer.remaining = dur;
+        updateTimerUI();
+      }
+
       function updateTimerUI() {
         const mins = Math.floor(state.timer.remaining / 60);
         const secs = state.timer.remaining % 60;
@@ -1075,6 +1077,9 @@
                         </div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="open-edit-session-ex" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-zinc-200 btn-tactile" aria-label="Editar ejercicio en sesión">
+                          ✎ Editar
+                        </button>
                         <button type="button" data-action="open-swap-modal" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-iosBlue btn-tactile">
                           ⇄ Cambiar
                         </button>
@@ -1088,35 +1093,35 @@
 
                   <div class="divide-y divide-borderSubtle/60">
                     ${ex.sets.map((set, setIdx) => `
-                      <div class="p-3 transition-colors ${set.completed ? 'bg-neon/10' : ''}">
-                        <div class="flex items-center justify-between gap-2">
-                          <div class="flex flex-col items-center justify-center w-8 shrink-0">
-                            <span class="text-xs font-mono font-extrabold ${set.completed ? 'text-neon' : 'text-zinc-400'}">#${setIdx + 1}</span>
+                      <div class="p-2.5 transition-colors ${set.completed ? 'bg-neon/10' : ''}">
+                        <div class="flex items-center justify-between gap-1.5">
+                          <div class="flex flex-col items-center justify-center w-6 shrink-0">
+                            <span class="text-[11px] font-mono font-extrabold ${set.completed ? 'text-neon' : 'text-zinc-400'}">#${setIdx + 1}</span>
                             ${ex.sets.length > 1 ? `
-                              <button type="button" data-action="remove-session-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-1 text-xs text-zinc-500 hover:text-red-400 p-1.5 btn-tactile" aria-label="Quitar serie">✕</button>
+                              <button type="button" data-action="remove-session-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-0.5 text-[11px] text-zinc-500 hover:text-red-400 p-1 btn-tactile" aria-label="Quitar serie">✕</button>
                             ` : ''}
                           </div>
 
-                          <div class="flex-1 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1.5">
-                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-1">Peso (kg)</div>
-                            <div class="flex items-center justify-between gap-1">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="-${state.weightStep}" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">−</button>
-                              <input type="text" inputmode="decimal" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" value="${escapeAttr(set.weight)}" class="w-14 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="${state.weightStep}" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">+</button>
+                          <div class="flex-1 min-w-0 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1">
+                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Peso (kg)</div>
+                            <div class="flex items-center justify-between gap-0.5">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="-${state.weightStep}" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">−</button>
+                              <input type="text" inputmode="decimal" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" value="${escapeAttr(set.weight)}" class="w-11 min-w-0 text-center bg-transparent font-mono font-extrabold text-sm text-white focus:outline-none">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="${state.weightStep}" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">+</button>
                             </div>
                           </div>
 
-                          <div class="flex-1 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1.5">
-                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-1">Reps</div>
-                            <div class="flex items-center justify-between gap-1">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="-1" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">−</button>
-                              <input type="number" inputmode="numeric" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" value="${set.reps}" class="w-11 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="1" class="w-10 h-11 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-lg flex items-center justify-center btn-tactile">+</button>
+                          <div class="flex-1 min-w-0 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1">
+                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Reps</div>
+                            <div class="flex items-center justify-between gap-0.5">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="-1" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">−</button>
+                              <input type="number" inputmode="numeric" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" value="${set.reps}" class="w-9 min-w-0 text-center bg-transparent font-mono font-extrabold text-sm text-white focus:outline-none">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="1" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">+</button>
                             </div>
                           </div>
 
-                          <button type="button" data-action="toggle-set-complete" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="w-13 h-14 min-w-[52px] rounded-xl border-2 flex items-center justify-center transition-all btn-tactile ${set.completed ? 'bg-neon border-neon text-black shadow-md shadow-neon/30' : 'bg-oled border-zinc-700 text-zinc-600'}" aria-label="Completar serie">
-                            <svg class="w-7 h-7 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                          <button type="button" data-action="toggle-set-complete" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="w-12 h-12 shrink-0 rounded-xl border-2 flex items-center justify-center transition-all btn-tactile ${set.completed ? 'bg-neon border-neon text-black shadow-md shadow-neon/30' : 'bg-oled border-zinc-700 text-zinc-600'}" aria-label="Completar serie">
+                            <svg class="w-6 h-6 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                               <polyline points="20 6 9 17 4 12"/>
                             </svg>
                           </button>
@@ -1755,8 +1760,9 @@
           case 'timer-toggle':
             toggleTimerPause();
             break;
-          case 'timer-adjust':
-            adjustRestTimer(parseInt(btn.dataset.delta, 10));
+          case 'timer-reload-120':
+            reloadTimerStopped(120);
+            showToast('120s cargados (pausado)');
             break;
           case 'timer-skip':
             skipRestTimer();
@@ -1920,6 +1926,111 @@
               saveState();
               renderCurrentTab();
             }
+            break;
+          }
+
+          case 'open-edit-session-ex': {
+            const exIdx = parseInt(btn.dataset.exIdx, 10);
+            const ex = state.activeSession.exercises[exIdx];
+            if (!ex) break;
+            const repsValue = ex.sets && ex.sets[0] ? (parseInt(ex.sets[0].reps, 10) || 10) : 10;
+            openModal(`
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-white">Editar Ejercicio en Sesión</h3>
+                <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-cardSub text-zinc-300 flex items-center justify-center">✕</button>
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Nombre del ejercicio</label>
+                  <input id="inp-sess-ex-name" type="text" value="${escapeAttr(ex.name)}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3.5 py-3 text-white focus:border-neon focus:outline-none">
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Series</label>
+                    <input id="inp-sess-ex-sets" type="number" min="1" max="15" value="${ex.sets.length}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Reps</label>
+                    <input id="inp-sess-ex-reps" type="number" min="1" max="100" value="${repsValue}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Descanso (s)</label>
+                    <input id="inp-sess-ex-rest" type="number" min="10" max="600" step="5" value="${ex.restSec || 90}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
+                  </div>
+                </div>
+                <p class="text-[11px] text-zinc-400">
+                  Si reduces el número de series, se conservarán las primeras series completadas o configuradas.
+                </p>
+                <button type="button" data-action="save-edit-session-ex" data-ex-idx="${exIdx}" class="w-full mt-2 py-3.5 rounded-xl bg-neon text-black text-sm font-extrabold btn-tactile">
+                  Guardar Cambios en Sesión
+                </button>
+              </div>
+            `);
+            break;
+          }
+
+          case 'save-edit-session-ex': {
+            const exIdx = parseInt(btn.dataset.exIdx, 10);
+            const ex = state.activeSession.exercises[exIdx];
+            if (!ex) break;
+
+            const nameInput = document.getElementById('inp-sess-ex-name');
+            const setsInput = document.getElementById('inp-sess-ex-sets');
+            const repsInput = document.getElementById('inp-sess-ex-reps');
+            const restInput = document.getElementById('inp-sess-ex-rest');
+
+            const newName = (nameInput ? nameInput.value : '').trim();
+            if (!newName) {
+              showToast('Escribe un nombre para el ejercicio');
+              return;
+            }
+
+            const targetSets = Math.max(1, Math.min(15, parseInt(setsInput ? setsInput.value : ex.sets.length, 10) || 1));
+            const targetReps = Math.max(1, parseInt(repsInput ? repsInput.value : 10, 10) || 1);
+            const targetRest = Math.max(10, parseInt(restInput ? restInput.value : ex.restSec, 10) || 90);
+
+            ex.name = newName;
+            ex.muscle = inferMuscleGroup(newName);
+            ex.restSec = targetRest;
+            ex.repRange = `${targetReps} reps`;
+
+            // Aplicar repeticiones a series no completadas y ajustar cantidad de series
+            const templateWeight = ex.sets.length > 0 ? parseDecimalInput(ex.sets[ex.sets.length - 1].weight) : 20;
+            const currentSets = Array.isArray(ex.sets) ? ex.sets : [];
+
+            if (targetSets > currentSets.length) {
+              const missing = targetSets - currentSets.length;
+              for (let i = 0; i < missing; i++) {
+                currentSets.push({
+                  id: 'set_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 7),
+                  weight: templateWeight,
+                  reps: targetReps,
+                  completed: false
+                });
+              }
+            } else if (targetSets < currentSets.length) {
+              currentSets.length = targetSets;
+            }
+
+            currentSets.forEach(s => {
+              if (!s.completed) {
+                s.reps = targetReps;
+              }
+            });
+
+            ex.sets = currentSets;
+            state.activeSession.modifiedFromTemplate = true;
+
+            if (!state.timer.isRunning && !state.timer.isFinished) {
+              state.timer.total = targetRest;
+              state.timer.remaining = targetRest;
+              updateTimerUI();
+            }
+
+            saveState();
+            closeModal();
+            renderCurrentTab();
+            showToast('Ejercicio actualizado en sesión');
             break;
           }
 
