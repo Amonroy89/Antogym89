@@ -487,7 +487,8 @@
             };
           }
           if (!ex || typeof ex !== 'object') return null;
-          const nameStr = String(ex.name || ex.title || ex.exercise || `Ejercicio ${exIdx + 1}`).trim() || `Ejercicio ${exIdx + 1}`;
+          const rawName = ex.name ?? ex.title ?? ex.exercise ?? ex.ejercicio ?? ex.nombre ?? ex.label ?? ex.workout ?? '';
+          const nameStr = String(rawName || '').trim() || `Ejercicio ${exIdx + 1}`;
           const rawSets = ex.targetSets ?? ex.sets ?? ex.series ?? 3;
           const setsCount = Array.isArray(rawSets)
             ? Math.max(1, rawSets.length)
@@ -522,17 +523,7 @@
                   name: titleStr,
                   focus: 'Entrenamiento importado',
                   _dedupKey: normalizeDayDedupKey({ name: titleStr }, dIdx),
-                  exercises: [{
-                    id: `${key}_ex_${dIdx + 1}_1`,
-                    name: 'Press de Banca Plano (Barra)',
-                    muscle: 'Pecho',
-                    targetSets: 3,
-                    repRange: '8-10',
-                    restSec: 120,
-                    defaultWeight: 60,
-                    defaultReps: 10,
-                    notes: ''
-                  }]
+                  exercises: []
                 };
               }
               const rawExList = Array.isArray(d.exercises)
@@ -550,19 +541,7 @@
                 name: String(d.name || d.title || d.dayName || d.nombre || `Día ${dIdx + 1}`),
                 focus: String(d.focus || d.description || d.enfoque || 'Entrenamiento personalizado'),
                 _dedupKey: normalizeDayDedupKey(d, dIdx),
-                exercises: normalizedEx.length > 0
-                  ? normalizedEx
-                  : [{
-                      id: `${key}_ex_${dIdx + 1}_1`,
-                      name: 'Press de Banca Plano (Barra)',
-                      muscle: 'Pecho',
-                      targetSets: 3,
-                      repRange: '8-10',
-                      restSec: 120,
-                      defaultWeight: 60,
-                      defaultReps: 10,
-                      notes: ''
-                    }]
+                exercises: normalizedEx
               };
             })
             .filter(d => {
@@ -903,6 +882,8 @@
           ? state.activeSession.startedAt
           : Date.now();
 
+        const dayExercises = Array.isArray(day.exercises) ? day.exercises : [];
+
         state.activeSession = {
           splitId: split.id,
           splitName: split.name,
@@ -910,7 +891,7 @@
           dayName: day.name,
           startedAt: prevStartedAt,
           modifiedFromTemplate: false,
-          exercises: day.exercises.map(ex => {
+          exercises: dayExercises.map(ex => {
             const hasSavedDayWeight = typeof ex.defaultWeight === 'number' && !Number.isNaN(ex.defaultWeight);
             const lastRec = state.lastRecords[ex.name];
             const baseWeight = hasSavedDayWeight
@@ -3118,11 +3099,7 @@
               buildSessionFromActiveDay(false);
               saveState();
               closeModal();
-              if (importedRoutines) {
-                switchTab('routines');
-              } else {
-                renderCurrentTab();
-              }
+              switchTab('workout');
               showToast(importedRoutines ? 'Rutinas y entrenamientos actualizados' : 'Datos restaurados');
             } catch (err) {
               state.routines = snapshot.routines;
