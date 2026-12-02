@@ -513,17 +513,41 @@
           if (!Array.isArray(rawDays) || rawDays.length === 0) return [];
           const seenDayKeys = new Set();
           return rawDays
-            .filter(d => d && typeof d === 'object')
+            .filter(d => d && (typeof d === 'object' || typeof d === 'string'))
             .map((d, dIdx) => {
+              if (typeof d === 'string') {
+                const titleStr = d.trim() || `Día ${dIdx + 1}`;
+                return {
+                  id: `${key}_day_${dIdx + 1}`,
+                  name: titleStr,
+                  focus: 'Entrenamiento importado',
+                  _dedupKey: normalizeDayDedupKey({ name: titleStr }, dIdx),
+                  exercises: [{
+                    id: `${key}_ex_${dIdx + 1}_1`,
+                    name: 'Press de Banca Plano (Barra)',
+                    muscle: 'Pecho',
+                    targetSets: 3,
+                    repRange: '8-10',
+                    restSec: 120,
+                    defaultWeight: 60,
+                    defaultReps: 10,
+                    notes: ''
+                  }]
+                };
+              }
               const rawExList = Array.isArray(d.exercises)
                 ? d.exercises
-                : (Array.isArray(d.ejercicios) ? d.ejercicios : []);
+                : (Array.isArray(d.ejercicios)
+                  ? d.ejercicios
+                  : (Array.isArray(d.workouts)
+                    ? d.workouts
+                    : (Array.isArray(d.items) ? d.items : [])));
               const normalizedEx = rawExList
                 .map((ex, exIdx) => normalizeExerciseItem(ex, key, dIdx, exIdx))
                 .filter(Boolean);
               return {
                 id: String(d.id || `${key}_day_${dIdx + 1}`),
-                name: String(d.name || d.title || d.dayName || `Día ${dIdx + 1}`),
+                name: String(d.name || d.title || d.dayName || d.nombre || `Día ${dIdx + 1}`),
                 focus: String(d.focus || d.description || d.enfoque || 'Entrenamiento personalizado'),
                 _dedupKey: normalizeDayDedupKey(d, dIdx),
                 exercises: normalizedEx.length > 0
@@ -598,6 +622,7 @@
 
         const keys = Object.keys(candidate);
         const mappedSplits = {};
+        const looseDaysByGroup = { ppl: [], ul: [] };
         keys.forEach(k => {
           const val = candidate[k];
           if (val && typeof val === 'object' && Array.isArray(val.days) && val.days.length > 0) {
@@ -611,6 +636,25 @@
               name: String(val.name || (fallback[normKey] && fallback[normKey].name) || k),
               description: String(val.description || (fallback[normKey] && fallback[normKey].description) || 'Rutina importada'),
               days: normalizeDaysList(val.days, normKey)
+            };
+          } else if (Array.isArray(val) && val.length > 0) {
+            const groupKey = k.toLowerCase().includes('ul') || k.toLowerCase().includes('upper') || k.toLowerCase().includes('lower')
+              ? 'ul'
+              : 'ppl';
+            const parsedDays = normalizeDaysList(val, groupKey);
+            if (parsedDays.length > 0) {
+              looseDaysByGroup[groupKey].push(...parsedDays);
+            }
+          }
+        });
+
+        ['ppl', 'ul'].forEach(groupKey => {
+          if (!mappedSplits[groupKey] && looseDaysByGroup[groupKey].length > 0) {
+            mappedSplits[groupKey] = {
+              id: groupKey,
+              name: fallback[groupKey].name,
+              description: fallback[groupKey].description,
+              days: looseDaysByGroup[groupKey]
             };
           }
         });
@@ -2983,31 +3027,31 @@
               let importedRoutines = false;
 
               if (Array.isArray(parsed)) {
-                const normalizedArr = parsed.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
-                if (normalizedArr.length > 0) {
-                  state.history = normalizedArr;
-                  importedSomething = true;
-                } else {
-                  const cleanRoutinesFromArr = sanitizeRoutines(parsed);
-                  if (!cleanRoutinesFromArr) {
-                    throw new Error('El array JSON no contiene sesiones ni rutinas válidas.');
-                  }
-                  state.routines = cleanRoutinesFromArr;
+                const cleanRoutinesFromArr = sanitizeRoutines(parsed);
+                if (cleanRoutinesFromArr) {
+                  state.routines = JSON.parse(JSON.stringify(cleanRoutinesFromArr));
                   importedSomething = true;
                   importedRoutines = true;
+                } else {
+                  const normalizedArr = parsed.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
+                  if (normalizedArr.length === 0) {
+                    throw new Error('El array JSON no contiene rutinas ni sesiones válidas.');
+                  }
+                  state.history = normalizedArr;
+                  importedSomething = true;
                 }
               } else if (parsed && typeof parsed === 'object') {
                 const source = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
                   ? parsed.data
                   : parsed;
 
-                const routinesCandidate = source.routines ?? source.rutinas ?? source.workoutPlan ?? source.plan;
+                const routinesCandidate = source.routines ?? source.rutinas ?? source.workoutPlan ?? source.plan ?? source.splits;
                 if (routinesCandidate && typeof routinesCandidate === 'object') {
                   const cleanRoutines = sanitizeRoutines(routinesCandidate);
                   if (!cleanRoutines) {
                     throw new Error('El bloque de rutinas no tiene días o ejercicios válidos.');
                   }
-                  state.routines = cleanRoutines;
+                  state.routines = JSON.parse(JSON.stringify(cleanRoutines));
                   importedSomething = true;
                   importedRoutines = true;
                 } else if (source.ppl || source.ul || Array.isArray(source.days)) {
@@ -3015,7 +3059,7 @@
                   if (!cleanRoutines) {
                     throw new Error('No se pudieron leer las rutinas PPL / Upper-Lower.');
                   }
-                  state.routines = cleanRoutines;
+                  state.routines = JSON.parse(JSON.stringify(cleanRoutines));
                   importedSomething = true;
                   importedRoutines = true;
                 }
@@ -3052,23 +3096,34 @@
                 throw new Error('El contenido debe ser un objeto o lista JSON.');
               }
 
-              if (!state.routines[state.activeSplitId]) {
-                state.activeSplitId = Object.keys(state.routines)[0] || 'ppl';
-              }
-              const validDays = state.routines[state.activeSplitId].days;
-              if (!validDays.some(d => d.id === state.activeDayId)) {
+              if (importedRoutines) {
+                state.activeSplitId = state.routines.ppl ? 'ppl' : (Object.keys(state.routines)[0] || 'ppl');
+                const validDays = state.routines[state.activeSplitId].days;
                 state.activeDayId = validDays[0].id;
+                state.routineEditDayIdx = 0;
+              } else {
+                if (!state.routines[state.activeSplitId]) {
+                  state.activeSplitId = Object.keys(state.routines)[0] || 'ppl';
+                }
+                const validDays = state.routines[state.activeSplitId].days;
+                if (!validDays.some(d => d.id === state.activeDayId)) {
+                  state.activeDayId = validDays[0].id;
+                }
+                state.routineEditDayIdx = 0;
               }
-              state.routineEditDayIdx = 0;
+
+              // Forzar reconstrucción limpia del entrenamiento activo y persistencia inmediata
+              state.activeSession = null;
+              safeStore.set(STORAGE_KEYS.ROUTINES, JSON.stringify(state.routines));
               buildSessionFromActiveDay(false);
               saveState();
               closeModal();
-              if (importedRoutines && state.currentTab === 'history') {
+              if (importedRoutines) {
                 switchTab('routines');
               } else {
                 renderCurrentTab();
               }
-              showToast(importedRoutines ? 'Rutinas y datos restaurados' : 'Datos restaurados');
+              showToast(importedRoutines ? 'Rutinas y entrenamientos actualizados' : 'Datos restaurados');
             } catch (err) {
               state.routines = snapshot.routines;
               state.history = snapshot.history;
