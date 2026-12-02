@@ -60,7 +60,20 @@
       min-height: 100dvh;
       overscroll-behavior-y: none;
       -webkit-font-smoothing: antialiased;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Display', 'Segoe UI', 'Roboto', sans-serif;
     }
+
+    .bg-oled { background-color: #000000; }
+    .bg-card { background-color: #121214; }
+    .bg-cardSub { background-color: #1c1c1e; }
+    .bg-neon { background-color: #34C759; }
+    .bg-iosBlue { background-color: #0A84FF; }
+    .text-neon { color: #34C759; }
+    .text-iosBlue { color: #0A84FF; }
+    .text-amberAlert { color: #FF9F0A; }
+    .border-borderSubtle { border-color: #2c2c2e; }
+    .border-neon { border-color: #34C759; }
+    .font-mono { font-family: 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, monospace; }
 
     button, input, select, textarea, [data-action] {
       touch-action: manipulation;
@@ -143,7 +156,10 @@
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base font-extrabold tracking-tight text-white leading-none">GymTrack <span class="text-neon">Pro</span></h1>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h1 class="text-base font-extrabold tracking-tight text-white leading-none shrink-0">GymTrack <span class="text-neon">Pro</span></h1>
+            <span id="session-live-badge" class="hidden text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-neon/20 border border-neon/40 text-neon shrink-0">En curso</span>
+          </div>
           <p id="header-subtitle" class="text-[11px] text-zinc-400 mt-1 font-medium truncate">Modo Gimnasio OLED</p>
         </div>
       </div>
@@ -257,48 +273,61 @@
       };
 
       const STORAGE_KEYS = {
-        ROUTINES: 'gymtrack_pro_routines_v3',
-        ACTIVE_SELECTION: 'gymtrack_pro_selection_v3',
-        ACTIVE_SESSION: 'gymtrack_pro_session_v3',
-        HISTORY: 'gymtrack_pro_history_v3',
-        LAST_RECORDS: 'gymtrack_pro_records_v3',
-        SETTINGS: 'gymtrack_pro_settings_v3'
+        ROUTINES: 'gymtrack_pro_routines_v6',
+        ACTIVE_SELECTION: 'gymtrack_pro_selection_v6',
+        ACTIVE_SESSION: 'gymtrack_pro_session_v6',
+        HISTORY: 'gymtrack_pro_history_v6',
+        LAST_RECORDS: 'gymtrack_pro_records_v6',
+        SETTINGS: 'gymtrack_pro_settings_v6'
       };
 
+      const MUSCLE_FILTER_GROUPS = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps'];
+
       const EXERCISE_CATALOG = [
-        { name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', restSec: 150, repRange: '6-8' },
-        { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', restSec: 120, repRange: '8-10' },
-        { name: 'Press Inclinado en Multipower', muscle: 'Pecho', restSec: 120, repRange: '8-12' },
-        { name: 'Cruces en Polea Alta (Aperturas)', muscle: 'Pecho', restSec: 75, repRange: '12-15' },
-        { name: 'Fondos en Paralelas Lastrados', muscle: 'Pecho', restSec: 120, repRange: '8-12' },
-        { name: 'Press de Pecho en Máquina Convergente', muscle: 'Pecho', restSec: 90, repRange: '10-12' },
-        { name: 'Jalón al Pecho en Polea (Agarre Neutro)', muscle: 'Espalda', restSec: 120, repRange: '8-10' },
-        { name: 'Dominadas Lastradas o Jalón Prono', muscle: 'Espalda', restSec: 120, repRange: '6-10' },
-        { name: 'Remo con Barra o Pecho Apoyado', muscle: 'Espalda', restSec: 120, repRange: '8-10' },
-        { name: 'Remo Pendlay o Remo con Barra', muscle: 'Espalda', restSec: 150, repRange: '6-8' },
-        { name: 'Remo Gironda en Polea Baja', muscle: 'Espalda', restSec: 90, repRange: '10-12' },
-        { name: 'Jalón Unilateral en Polea', muscle: 'Espalda', restSec: 90, repRange: '10-12' },
-        { name: 'Sentadilla Libre o Hack Squat', muscle: 'Pierna', restSec: 180, repRange: '6-8' },
-        { name: 'Sentadilla Trasera con Barra', muscle: 'Pierna', restSec: 180, repRange: '5-7' },
-        { name: 'Sentadilla Hack o Jaca en Máquina', muscle: 'Pierna', restSec: 120, repRange: '8-12' },
-        { name: 'Prensa de Piernas 45°', muscle: 'Pierna', restSec: 120, repRange: '8-10' },
-        { name: 'Extensiones de Cuádriceps en Máquina', muscle: 'Pierna', restSec: 90, repRange: '12-15' },
-        { name: 'Peso Muerto Rumano (RDL)', muscle: 'Pierna', restSec: 150, repRange: '8-10' },
-        { name: 'Curl Femoral Tumbado o Sentado', muscle: 'Pierna', restSec: 90, repRange: '10-14' },
-        { name: 'Hip Thrust con Barra o Máquina', muscle: 'Pierna', restSec: 120, repRange: '8-12' },
-        { name: 'Zancadas Búlgaras con Mancuernas', muscle: 'Pierna', restSec: 90, repRange: '10-12' },
-        { name: 'Elevación de Talones de Pie (Gemelo)', muscle: 'Pierna', restSec: 60, repRange: '10-15' },
-        { name: 'Elevación de Talones Sentado', muscle: 'Pierna', restSec: 60, repRange: '12-15' },
-        { name: 'Press Militar en Máquina / Multipower', muscle: 'Hombro', restSec: 120, repRange: '8-12' },
-        { name: 'Press Militar con Mancuernas Sentado', muscle: 'Hombro', restSec: 120, repRange: '8-10' },
-        { name: 'Elevaciones Laterales con Mancuernas', muscle: 'Hombro', restSec: 75, repRange: '12-15' },
-        { name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', restSec: 60, repRange: '12-15' },
-        { name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', restSec: 75, repRange: '12-15' },
-        { name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Brazos', restSec: 75, repRange: '10-15' },
-        { name: 'Press Francés con Barra Z', muscle: 'Brazos', restSec: 90, repRange: '8-12' },
-        { name: 'Curl de Bíceps con Barra Z', muscle: 'Brazos', restSec: 75, repRange: '8-12' },
-        { name: 'Curl Martillo con Mancuernas', muscle: 'Brazos', restSec: 75, repRange: '10-12' },
-        { name: 'Curl Predicador en Máquina o Banco', muscle: 'Brazos', restSec: 75, repRange: '10-14' }
+        { name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', restSec: 150, repRange: '6-8', defaultWeight: 70, defaultReps: 8 },
+        { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', restSec: 120, repRange: '8-10', defaultWeight: 26, defaultReps: 10 },
+        { name: 'Press Inclinado en Multipower', muscle: 'Pecho', restSec: 120, repRange: '8-12', defaultWeight: 60, defaultReps: 10 },
+        { name: 'Cruces en Polea Alta (Aperturas)', muscle: 'Pecho', restSec: 75, repRange: '12-15', defaultWeight: 18, defaultReps: 14 },
+        { name: 'Peck Deck', muscle: 'Pecho', restSec: 90, repRange: '10-12', defaultWeight: 12.5, defaultReps: 10 },
+        { name: 'Pecho Bajo (Flexion)', muscle: 'Pecho', restSec: 75, repRange: '10-15', defaultWeight: 0, defaultReps: 12 },
+        { name: 'Fondos en Paralelas Lastrados', muscle: 'Pecho', restSec: 120, repRange: '8-12', defaultWeight: 15, defaultReps: 10 },
+        { name: 'Press de Pecho en Máquina Convergente', muscle: 'Pecho', restSec: 90, repRange: '10-12', defaultWeight: 50, defaultReps: 10 },
+        { name: 'Jalón al Pecho en Polea (Agarre Amplio)', muscle: 'Espalda', restSec: 120, repRange: '6-10', defaultWeight: 60, defaultReps: 10 },
+        { name: 'Jalón al Pecho en Polea (Agarre Neutro)', muscle: 'Espalda', restSec: 120, repRange: '8-10', defaultWeight: 60, defaultReps: 10 },
+        { name: 'Dominadas Lastradas o Jalón Prono', muscle: 'Espalda', restSec: 120, repRange: '6-10', defaultWeight: 65, defaultReps: 8 },
+        { name: 'Remo con Barra o Pecho Apoyado', muscle: 'Espalda', restSec: 120, repRange: '8-10', defaultWeight: 55, defaultReps: 9 },
+        { name: 'Remo Pendlay o Remo con Barra', muscle: 'Espalda', restSec: 150, repRange: '6-8', defaultWeight: 65, defaultReps: 7 },
+        { name: 'Remo Gironda en Polea Baja', muscle: 'Espalda', restSec: 90, repRange: '10-12', defaultWeight: 50, defaultReps: 12 },
+        { name: 'Jalón Unilateral en Polea', muscle: 'Espalda', restSec: 90, repRange: '10-12', defaultWeight: 32, defaultReps: 11 },
+        { name: 'Remo en T', muscle: 'Espalda', restSec: 120, repRange: '8-10', defaultWeight: 22.5, defaultReps: 9 },
+        { name: 'Low Row', muscle: 'Espalda', restSec: 120, repRange: '10-12', defaultWeight: 42.5, defaultReps: 12 },
+        { name: 'Polea Alta Unilateral', muscle: 'Espalda', restSec: 90, repRange: '10-12', defaultWeight: 15, defaultReps: 10 },
+        { name: 'Sentadilla Libre o Hack Squat', muscle: 'Pierna', restSec: 180, repRange: '6-8', defaultWeight: 90, defaultReps: 8 },
+        { name: 'Sentadilla Trasera con Barra', muscle: 'Pierna', restSec: 180, repRange: '5-7', defaultWeight: 100, defaultReps: 6 },
+        { name: 'Sentadilla Hack o Jaca en Máquina', muscle: 'Pierna', restSec: 120, repRange: '8-12', defaultWeight: 85, defaultReps: 10 },
+        { name: 'Prensa de Piernas 45°', muscle: 'Pierna', restSec: 120, repRange: '8-10', defaultWeight: 160, defaultReps: 10 },
+        { name: 'Extensiones de Cuádriceps en Máquina', muscle: 'Pierna', restSec: 90, repRange: '12-15', defaultWeight: 55, defaultReps: 13 },
+        { name: 'Peso Muerto Rumano (RDL)', muscle: 'Pierna', restSec: 150, repRange: '8-10', defaultWeight: 80, defaultReps: 9 },
+        { name: 'Curl Femoral Tumbado o Sentado', muscle: 'Pierna', restSec: 90, repRange: '10-14', defaultWeight: 45, defaultReps: 12 },
+        { name: 'Hip Thrust con Barra o Máquina', muscle: 'Pierna', restSec: 120, repRange: '8-12', defaultWeight: 110, defaultReps: 10 },
+        { name: 'Zancadas Búlgaras con Mancuernas', muscle: 'Pierna', restSec: 90, repRange: '10-12', defaultWeight: 18, defaultReps: 10 },
+        { name: 'Elevación de Talones de Pie (Gemelo)', muscle: 'Pierna', restSec: 60, repRange: '10-15', defaultWeight: 65, defaultReps: 14 },
+        { name: 'Elevación de Talones Sentado', muscle: 'Pierna', restSec: 60, repRange: '12-15', defaultWeight: 40, defaultReps: 15 },
+        { name: 'Press Militar en Máquina / Multipower', muscle: 'Hombro', restSec: 120, repRange: '8-12', defaultWeight: 45, defaultReps: 10 },
+        { name: 'Press Militar con Mancuernas Sentado', muscle: 'Hombro', restSec: 120, repRange: '8-10', defaultWeight: 22, defaultReps: 9 },
+        { name: 'Elevaciones Laterales con Mancuernas', muscle: 'Hombro', restSec: 75, repRange: '12-15', defaultWeight: 12, defaultReps: 14 },
+        { name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', restSec: 60, repRange: '12-15', defaultWeight: 10, defaultReps: 15 },
+        { name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', restSec: 75, repRange: '12-15', defaultWeight: 22.5, defaultReps: 15 },
+        { name: 'Press Hombro', muscle: 'Hombro', restSec: 120, repRange: '8-10', defaultWeight: 20, defaultReps: 9 },
+        { name: 'Trapecios', muscle: 'Hombro', restSec: 75, repRange: '10-15', defaultWeight: 16, defaultReps: 10 },
+        { name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Tríceps', restSec: 75, repRange: '10-15', defaultWeight: 25, defaultReps: 12 },
+        { name: 'Press Francés con Barra Z', muscle: 'Tríceps', restSec: 90, repRange: '8-12', defaultWeight: 28, defaultReps: 10 },
+        { name: 'Press Catana', muscle: 'Tríceps', restSec: 75, repRange: '8-12', defaultWeight: 5, defaultReps: 9 },
+        { name: 'Extensión Triceps Polea V', muscle: 'Tríceps', restSec: 75, repRange: '10-15', defaultWeight: 17.5, defaultReps: 12 },
+        { name: 'Curl de Bíceps con Barra Z', muscle: 'Bíceps', restSec: 75, repRange: '8-12', defaultWeight: 30, defaultReps: 10 },
+        { name: 'Curl Martillo con Mancuernas', muscle: 'Bíceps', restSec: 75, repRange: '10-12', defaultWeight: 14, defaultReps: 10 },
+        { name: 'Curl Predicador en Máquina o Banco', muscle: 'Bíceps', restSec: 75, repRange: '10-14', defaultWeight: 25, defaultReps: 12 },
+        { name: 'Curl Inclinado con Mancuernas', muscle: 'Bíceps', restSec: 75, repRange: '8-12', defaultWeight: 10, defaultReps: 6 }
       ];
 
       const DEFAULT_ROUTINES = {
@@ -316,7 +345,7 @@
                 { id: 'ex_2', name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 26, defaultReps: 10, notes: 'Banco a 30°, estiramiento profundo.' },
                 { id: 'ex_3', name: 'Press Militar en Máquina / Multipower', muscle: 'Hombro', targetSets: 3, repRange: '8-12', restSec: 120, defaultWeight: 45, defaultReps: 10, notes: 'Core firme, sin arquear lumbar.' },
                 { id: 'ex_4', name: 'Elevaciones Laterales con Mancuernas', muscle: 'Hombro', targetSets: 4, repRange: '12-15', restSec: 75, defaultWeight: 12, defaultReps: 14, notes: 'Subir en plano escapular.' },
-                { id: 'ex_5', name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Brazos', targetSets: 3, repRange: '10-15', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'Codos fijos pegados al torso.' }
+                { id: 'ex_5', name: 'Extensiones de Tríceps en Polea Alta', muscle: 'Tríceps', targetSets: 3, repRange: '10-15', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'Codos fijos pegados al torso.' }
               ]
             },
             {
@@ -324,11 +353,23 @@
               name: 'Tirón (Pull)',
               focus: 'Espalda, Deltoides Posterior y Bíceps',
               exercises: [
-                { id: 'ex_6', name: 'Jalón al Pecho en Polea (Agarre Neutro)', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: 'Llevar codos hacia la cadera.' },
+                { id: 'ex_6', name: 'Jalón al Pecho en Polea (Agarre Amplio)', muscle: 'Espalda', targetSets: 3, repRange: '6-10', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: 'Llevar codos hacia la cadera.' },
                 { id: 'ex_7', name: 'Remo con Barra o Pecho Apoyado', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 55, defaultReps: 9, notes: 'Apretar escápulas 1s arriba.' },
                 { id: 'ex_8', name: 'Remo Gironda en Polea Baja', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 50, defaultReps: 12, notes: 'Estirar dorsal en cada rep.' },
-                { id: 'ex_9', name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 20, defaultReps: 15, notes: 'Rotación externa al final.' },
-                { id: 'ex_10', name: 'Curl de Bíceps con Barra Z', muscle: 'Brazos', targetSets: 3, repRange: '8-12', restSec: 75, defaultWeight: 30, defaultReps: 10, notes: 'Excéntrica controlada de 2-3s.' }
+                { id: 'ex_9', name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', targetSets: 3, repRange: '6-15', restSec: 75, defaultWeight: 20, defaultReps: 15, notes: 'Rotación externa al final.' },
+                { id: 'ex_10', name: 'Curl de Bíceps con Barra Z', muscle: 'Bíceps', targetSets: 3, repRange: '8-12', restSec: 75, defaultWeight: 30, defaultReps: 10, notes: 'Excéntrica controlada de 2-3s.' }
+              ]
+            },
+            {
+              id: 'ppl_pull_neutro',
+              name: 'Tirón (Pull) · Agarre Neutro',
+              focus: 'Espalda, Deltoides Posterior y Bíceps',
+              exercises: [
+                { id: 'ex_6n', name: 'Jalón al Pecho en Polea (Agarre Neutro)', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: 'Llevar codos hacia la cadera.' },
+                { id: 'ex_7n', name: 'Remo con Barra o Pecho Apoyado', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 55, defaultReps: 9, notes: 'Apretar escápulas 1s arriba.' },
+                { id: 'ex_8n', name: 'Remo Gironda en Polea Baja', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 50, defaultReps: 12, notes: 'Estirar dorsal en cada rep.' },
+                { id: 'ex_9n', name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 20, defaultReps: 15, notes: 'Rotación externa al final.' },
+                { id: 'ex_10n', name: 'Curl de Bíceps con Barra Z', muscle: 'Bíceps', targetSets: 3, repRange: '8-12', restSec: 75, defaultWeight: 30, defaultReps: 10, notes: 'Excéntrica controlada de 2-3s.' }
               ]
             },
             {
@@ -359,7 +400,7 @@
                 { id: 'ex_17', name: 'Remo Pendlay o Remo con Barra', muscle: 'Espalda', targetSets: 4, repRange: '6-8', restSec: 150, defaultWeight: 65, defaultReps: 7, notes: 'Tirón explosivo.' },
                 { id: 'ex_18', name: 'Press Militar con Mancuernas Sentado', muscle: 'Hombro', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 22, defaultReps: 9, notes: 'Codos ligeramente adelantados.' },
                 { id: 'ex_19', name: 'Dominadas Lastradas o Jalón Prono', muscle: 'Espalda', targetSets: 3, repRange: '6-10', restSec: 120, defaultWeight: 65, defaultReps: 8, notes: 'Rango completo.' },
-                { id: 'ex_20', name: 'Press Francés con Barra Z', muscle: 'Brazos', targetSets: 3, repRange: '8-12', restSec: 90, defaultWeight: 28, defaultReps: 10, notes: 'Énfasis en cabeza larga.' }
+                { id: 'ex_20', name: 'Press Francés con Barra Z', muscle: 'Tríceps', targetSets: 3, repRange: '8-12', restSec: 90, defaultWeight: 28, defaultReps: 10, notes: 'Énfasis en cabeza larga.' }
               ]
             },
             {
@@ -383,7 +424,7 @@
                 { id: 'ex_27', name: 'Jalón Unilateral en Polea', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 32, defaultReps: 11, notes: 'Alinear cable con el brazo.' },
                 { id: 'ex_28', name: 'Cruces en Polea Alta (Aperturas)', muscle: 'Pecho', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 18, defaultReps: 14, notes: 'Juntar manos al frente.' },
                 { id: 'ex_29', name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', targetSets: 4, repRange: '12-15', restSec: 60, defaultWeight: 10, defaultReps: 15, notes: 'Tensión constante.' },
-                { id: 'ex_30', name: 'Curl Predicador en Máquina o Banco', muscle: 'Brazos', targetSets: 3, repRange: '10-14', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'No bloquear codos.' }
+                { id: 'ex_30', name: 'Curl Predicador en Máquina o Banco', muscle: 'Bíceps', targetSets: 3, repRange: '10-14', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'No bloquear codos.' }
               ]
             },
             {
@@ -402,16 +443,74 @@
         }
       };
 
+      const DEFAULT_HISTORY = [
+        {
+          id: 'hist_1796139826062',
+          date: '2026-12-01T15:43:46.062Z',
+          splitName: 'PPL (Push / Pull / Legs)',
+          dayName: 'Tirón (Pull)',
+          durationSec: 4465,
+          totalVolume: 3985,
+          totalSets: 19,
+          exercises: [
+            { name: 'Remo en T', muscle: 'Espalda', sets: [{ weight: 22.5, reps: 9 }, { weight: 22.5, reps: 9 }] },
+            { name: 'Curl Inclinado con Mancuernas', muscle: 'Bíceps', sets: [{ weight: 10, reps: 9 }, { weight: 10, reps: 6 }] },
+            { name: 'Low Row', muscle: 'Espalda', sets: [{ weight: 40, reps: 12 }, { weight: 42.5, reps: 12 }] },
+            { name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', sets: [{ weight: 22.5, reps: 15 }, { weight: 22.5, reps: 15 }, { weight: 22.5, reps: 15 }] },
+            { name: 'Jalón al Pecho en Polea (Agarre Amplio)', muscle: 'Espalda', sets: [{ weight: 42.5, reps: 8 }, { weight: 42.5, reps: 11 }] },
+            { name: 'Curl Predicador en Máquina o Banco', muscle: 'Bíceps', sets: [{ weight: 12.5, reps: 10 }, { weight: 12.5, reps: 9 }] },
+            { name: 'Polea Alta Unilateral', muscle: 'Espalda', sets: [{ weight: 15, reps: 10 }, { weight: 15, reps: 10 }] },
+            { name: 'Trapecios', muscle: 'Hombro', sets: [{ weight: 16, reps: 15 }, { weight: 16, reps: 15 }, { weight: 16, reps: 10 }] }
+          ]
+        },
+        {
+          id: 'hist_1796062933795',
+          date: '2026-11-30T18:22:13.795Z',
+          splitName: 'PPL (Push / Pull / Legs)',
+          dayName: 'Empuje (Push)',
+          durationSec: 289,
+          totalVolume: 1530,
+          totalSets: 17,
+          exercises: [
+            { name: 'Peck Deck', muscle: 'Pecho', sets: [{ weight: 12.5, reps: 10 }, { weight: 12.5, reps: 10 }] },
+            { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 14, reps: 10 }, { weight: 14, reps: 10 }, { weight: 14, reps: 10 }] },
+            { name: 'Pecho Bajo (Flexion)', muscle: 'Pecho', sets: [{ weight: 0, reps: 12 }, { weight: 0, reps: 12 }] },
+            { name: 'Press Catana', muscle: 'Tríceps', sets: [{ weight: 5, reps: 9 }, { weight: 5, reps: 9 }] },
+            { name: 'Extensión Triceps Polea V', muscle: 'Tríceps', sets: [{ weight: 17.5, reps: 12 }, { weight: 17.5, reps: 12 }] },
+            { name: 'Press Hombro', muscle: 'Hombro', sets: [{ weight: 20, reps: 9 }, { weight: 20, reps: 9 }] },
+            { name: 'Elevaciones Laterales con Mancuernas', muscle: 'Hombro', sets: [{ weight: 8, reps: 15 }, { weight: 8, reps: 12 }, { weight: 8, reps: 9 }, { weight: 8, reps: 9 }] }
+          ]
+        }
+      ];
+
+      const DEFAULT_LAST_RECORDS = {
+        'Peck Deck': { weight: 12.5, reps: 10 },
+        'Press Inclinado con Mancuernas': { weight: 14, reps: 10 },
+        'Pecho Bajo (Flexion)': { weight: 0, reps: 12 },
+        'Press Catana': { weight: 5, reps: 9 },
+        'Extensión Triceps Polea V': { weight: 17.5, reps: 12 },
+        'Press Hombro': { weight: 20, reps: 9 },
+        'Elevaciones Laterales con Mancuernas': { weight: 8, reps: 9 },
+        'Remo en T': { weight: 22.5, reps: 9 },
+        'Curl Inclinado con Mancuernas': { weight: 10, reps: 6 },
+        'Low Row': { weight: 42.5, reps: 12 },
+        'Face Pull / Pájaros en Máquina': { weight: 22.5, reps: 15 },
+        'Jalón al Pecho en Polea (Agarre Amplio)': { weight: 42.5, reps: 11 },
+        'Curl Predicador en Máquina o Banco': { weight: 12.5, reps: 9 },
+        'Polea Alta Unilateral': { weight: 15, reps: 10 },
+        'Trapecios': { weight: 16, reps: 10 }
+      };
+
       const state = {
         currentTab: 'workout',
-        routines: {},
+        routines: JSON.parse(JSON.stringify(DEFAULT_ROUTINES)),
         activeSplitId: 'ppl',
         activeDayId: 'ppl_push',
         routineEditDayIdx: 0,
         weightStep: 2.5,
         activeSession: null,
-        history: [],
-        lastRecords: {},
+        history: JSON.parse(JSON.stringify(DEFAULT_HISTORY)),
+        lastRecords: JSON.parse(JSON.stringify(DEFAULT_LAST_RECORDS)),
         progressFilter: {
           muscle: 'Todos',
           search: '',
@@ -430,6 +529,7 @@
           defaultDuration: 120,
           remaining: 120,
           total: 120,
+          endTime: null,
           isRunning: false,
           isFinished: false,
           intervalId: null
@@ -444,15 +544,52 @@
       }
 
       function inferMuscleGroup(exName) {
-        const found = EXERCISE_CATALOG.find(c => c.name.toLowerCase() === exName.toLowerCase());
+        const found = EXERCISE_CATALOG.find(c => c.name.toLowerCase() === String(exName || '').toLowerCase());
         if (found) return found.muscle;
-        const low = exName.toLowerCase();
-        if (low.includes('press') && (low.includes('banca') || low.includes('inclinado') || low.includes('pecho'))) return 'Pecho';
-        if (low.includes('jalón') || low.includes('remo') || low.includes('dominada')) return 'Espalda';
-        if (low.includes('sentadilla') || low.includes('prensa') || low.includes('cuádriceps') || low.includes('femoral') || low.includes('muerto') || low.includes('talones') || low.includes('zancada')) return 'Pierna';
+        const low = String(exName || '').toLowerCase();
+        if (low.includes('tríceps') || low.includes('triceps') || low.includes('francés') || low.includes('frances') || low.includes('katana') || low.includes('catana')) return 'Tríceps';
+        if (low.includes('bíceps') || low.includes('biceps') || (low.includes('curl') && !low.includes('femoral'))) return 'Bíceps';
+        if (low.includes('press') && (low.includes('banca') || low.includes('inclinado') || low.includes('pecho') || low.includes('peck'))) return 'Pecho';
+        if (low.includes('jalón') || low.includes('jalon') || low.includes('remo') || low.includes('dominada') || low.includes('row') || low.includes('trapecio')) return 'Espalda';
+        if (low.includes('sentadilla') || low.includes('prensa') || low.includes('cuádriceps') || low.includes('cuadriceps') || low.includes('femoral') || low.includes('muerto') || low.includes('talones') || low.includes('zancada')) return 'Pierna';
         if (low.includes('militar') || low.includes('lateral') || low.includes('face') || low.includes('hombro')) return 'Hombro';
-        if (low.includes('curl') || low.includes('tríceps') || low.includes('francés')) return 'Brazos';
         return 'General';
+      }
+
+      function normalizeMuscleLabel(rawMuscle, exName) {
+        const clean = String(rawMuscle || '').trim();
+        const low = clean.toLowerCase();
+        if (low === 'biceps' || low === 'bíceps') return 'Bíceps';
+        if (low === 'triceps' || low === 'tríceps') return 'Tríceps';
+        if (low === 'pecho' || low === 'chest') return 'Pecho';
+        if (low === 'espalda' || low === 'back') return 'Espalda';
+        if (low === 'pierna' || low === 'piernas' || low === 'legs') return 'Pierna';
+        if (low === 'hombro' || low === 'hombros' || low === 'shoulders') return 'Hombro';
+        if (low === 'brazos' || low === 'arms') {
+          const inferred = inferMuscleGroup(exName);
+          return inferred === 'Bíceps' || inferred === 'Tríceps' ? inferred : 'Bíceps';
+        }
+        return clean || inferMuscleGroup(exName);
+      }
+
+      function createFallbackDayExercises(dayTitle, key, dIdx) {
+        const low = String(dayTitle || '').toLowerCase();
+        if (low.includes('pull') || low.includes('tirón') || low.includes('tiron') || low.includes('espalda')) {
+          return JSON.parse(JSON.stringify(DEFAULT_ROUTINES.ppl.days[1].exercises)).map((ex, i) => ({
+            ...ex,
+            id: `${key}_fb_${dIdx + 1}_${i + 1}`
+          }));
+        }
+        if (low.includes('leg') || low.includes('pierna') || low.includes('lower')) {
+          return JSON.parse(JSON.stringify(DEFAULT_ROUTINES.ppl.days[2].exercises)).map((ex, i) => ({
+            ...ex,
+            id: `${key}_fb_${dIdx + 1}_${i + 1}`
+          }));
+        }
+        return JSON.parse(JSON.stringify(DEFAULT_ROUTINES.ppl.days[0].exercises)).map((ex, i) => ({
+          ...ex,
+          id: `${key}_fb_${dIdx + 1}_${i + 1}`
+        }));
       }
 
       function sanitizeRoutines(candidate) {
@@ -463,12 +600,18 @@
         const out = {};
 
         const normalizeDayDedupKey = (dayObj, idx) => {
+          const rawId = String((dayObj && dayObj.id) || '').trim().toLowerCase();
           const rawName = String((dayObj && (dayObj.name || dayObj.title || dayObj.dayName)) || '')
             .toLowerCase()
             .replace(/\([^)]*\)/g, ' ')
             .replace(/[^a-z0-9áéíóúüñ]+/gi, ' ')
             .trim();
-          return rawName || `dia_${idx + 1}`;
+          const exCount = Array.isArray(dayObj && dayObj.exercises) ? dayObj.exercises.length : 0;
+          const firstEx = exCount > 0 && dayObj.exercises[0] ? String(dayObj.exercises[0].name || '').toLowerCase().trim() : '';
+          if (rawId && rawId === 'ppl_pull') {
+            return `${rawId}::${rawName}::${firstEx}`;
+          }
+          return rawId ? `${rawId}::${rawName}` : `${rawName || `dia_${idx + 1}`}::${firstEx}`;
         };
 
         const normalizeExerciseItem = (ex, key, dIdx, exIdx) => {
@@ -500,7 +643,7 @@
           return {
             id: String(ex.id || `${key}_ex_${dIdx + 1}_${exIdx + 1}`),
             name: nameStr,
-            muscle: String(ex.muscle || ex.group || ex.category || inferMuscleGroup(nameStr)),
+            muscle: normalizeMuscleLabel(ex.muscle || ex.group || ex.category, nameStr),
             targetSets: setsCount,
             repRange: String(ex.repRange || ex.repsRange || ex.targetReps || `${Math.max(1, parseInt(rawReps, 10) || 10)} reps`),
             restSec: Math.max(15, parseInt(ex.restSec ?? ex.rest ?? ex.descanso ?? 90, 10) || 90),
@@ -513,6 +656,7 @@
         const normalizeDaysList = (rawDays, key) => {
           if (!Array.isArray(rawDays) || rawDays.length === 0) return [];
           const seenDayKeys = new Set();
+          const seenIds = new Set();
           return rawDays
             .filter(d => d && (typeof d === 'object' || typeof d === 'string'))
             .map((d, dIdx) => {
@@ -523,9 +667,10 @@
                   name: titleStr,
                   focus: 'Entrenamiento importado',
                   _dedupKey: normalizeDayDedupKey({ name: titleStr }, dIdx),
-                  exercises: []
+                  exercises: createFallbackDayExercises(titleStr, key, dIdx)
                 };
               }
+              const dayName = String(d.name || d.title || d.dayName || d.nombre || `Día ${dIdx + 1}`);
               const rawExList = Array.isArray(d.exercises)
                 ? d.exercises
                 : (Array.isArray(d.ejercicios)
@@ -533,14 +678,22 @@
                   : (Array.isArray(d.workouts)
                     ? d.workouts
                     : (Array.isArray(d.items) ? d.items : [])));
-              const normalizedEx = rawExList
+              let normalizedEx = rawExList
                 .map((ex, exIdx) => normalizeExerciseItem(ex, key, dIdx, exIdx))
                 .filter(Boolean);
+              if (normalizedEx.length === 0) {
+                normalizedEx = createFallbackDayExercises(dayName, key, dIdx);
+              }
+              let uniqueDayId = String(d.id || `${key}_day_${dIdx + 1}`);
+              if (seenIds.has(uniqueDayId)) {
+                uniqueDayId = `${uniqueDayId}_${dIdx + 1}`;
+              }
+              seenIds.add(uniqueDayId);
               return {
-                id: String(d.id || `${key}_day_${dIdx + 1}`),
-                name: String(d.name || d.title || d.dayName || d.nombre || `Día ${dIdx + 1}`),
+                id: uniqueDayId,
+                name: dayName,
                 focus: String(d.focus || d.description || d.enfoque || 'Entrenamiento personalizado'),
-                _dedupKey: normalizeDayDedupKey(d, dIdx),
+                _dedupKey: normalizeDayDedupKey({ ...d, exercises: normalizedEx }, dIdx),
                 exercises: normalizedEx
               };
             })
@@ -552,7 +705,6 @@
             .map(({ _dedupKey, ...cleanDay }) => cleanDay);
         };
 
-        // Si pasan directamente un array de días o de splits
         if (Array.isArray(candidate) && candidate.length > 0) {
           const looksLikeSplitArray = candidate.some(item => item && typeof item === 'object' && Array.isArray(item.days));
           if (looksLikeSplitArray) {
@@ -560,25 +712,28 @@
             const secondSplit = candidate[1] || firstSplit;
             out.ppl = {
               id: 'ppl',
-              name: String(firstSplit.name || fallback.ppl.name),
+              name: String(firstSplit.name || firstSplit.title || fallback.ppl.name),
               description: String(firstSplit.description || fallback.ppl.description),
-              days: normalizeDaysList(firstSplit.days, 'ppl') || fallback.ppl.days
+              days: normalizeDaysList(firstSplit.days, 'ppl')
             };
             out.ul = {
               id: 'ul',
-              name: String(secondSplit.name || fallback.ul.name),
+              name: String(secondSplit.name || secondSplit.title || fallback.ul.name),
               description: String(secondSplit.description || fallback.ul.description),
-              days: normalizeDaysList(secondSplit.days, 'ul') || fallback.ul.days
+              days: normalizeDaysList(secondSplit.days, 'ul')
             };
+            if (!out.ppl.days.length) out.ppl.days = fallback.ppl.days;
+            if (!out.ul.days.length) out.ul.days = fallback.ul.days;
             return out;
           }
-          const directDays = normalizeDaysList(candidate, 'ppl');
-          if (directDays.length > 0) {
+
+          const flatDays = normalizeDaysList(candidate, 'ppl');
+          if (flatDays.length > 0) {
             out.ppl = {
               id: 'ppl',
               name: fallback.ppl.name,
               description: fallback.ppl.description,
-              days: directDays
+              days: flatDays
             };
             out.ul = fallback.ul;
             return out;
@@ -586,86 +741,91 @@
           return null;
         }
 
-        // Si "routines" es un array de rutinas/días o un objeto con claves personalizadas
-        if (Array.isArray(candidate.days) && candidate.days.length > 0) {
-          const directDays = normalizeDaysList(candidate.days, 'ppl');
-          out.ppl = {
-            id: 'ppl',
-            name: String(candidate.name || fallback.ppl.name),
-            description: String(candidate.description || fallback.ppl.description),
-            days: directDays.length > 0 ? directDays : fallback.ppl.days
-          };
-          out.ul = fallback.ul;
-          return out;
+        if (Array.isArray(candidate.exercises) && candidate.exercises.length > 0) {
+          const singleDay = normalizeDaysList([candidate], 'ppl');
+          if (singleDay.length > 0) {
+            out.ppl = {
+              id: 'ppl',
+              name: fallback.ppl.name,
+              description: fallback.ppl.description,
+              days: singleDay
+            };
+            out.ul = fallback.ul;
+            return out;
+          }
         }
 
-        const keys = Object.keys(candidate);
-        const mappedSplits = {};
-        const looseDaysByGroup = { ppl: [], ul: [] };
-        keys.forEach(k => {
-          const val = candidate[k];
-          if (val && typeof val === 'object' && Array.isArray(val.days) && val.days.length > 0) {
-            const normKey = k.toLowerCase().includes('ul') || k.toLowerCase().includes('upper') || k.toLowerCase().includes('lower')
-              ? 'ul'
-              : (k.toLowerCase().includes('ppl') || k.toLowerCase().includes('push') || k.toLowerCase().includes('pull')
-                ? 'ppl'
-                : k);
-            mappedSplits[normKey] = {
-              id: normKey,
-              name: String(val.name || (fallback[normKey] && fallback[normKey].name) || k),
-              description: String(val.description || (fallback[normKey] && fallback[normKey].description) || 'Rutina importada'),
-              days: normalizeDaysList(val.days, normKey)
-            };
-          } else if (Array.isArray(val) && val.length > 0) {
-            const groupKey = k.toLowerCase().includes('ul') || k.toLowerCase().includes('upper') || k.toLowerCase().includes('lower')
-              ? 'ul'
-              : 'ppl';
-            const parsedDays = normalizeDaysList(val, groupKey);
-            if (parsedDays.length > 0) {
-              looseDaysByGroup[groupKey].push(...parsedDays);
+        const pplCandidate = candidate.ppl ?? candidate.PPL ?? candidate.pushPullLegs ?? candidate.push_pull_legs ?? null;
+        const ulCandidate = candidate.ul ?? candidate.UL ?? candidate.upperLower ?? candidate.upper_lower ?? candidate.torsoPierna ?? candidate.torso_pierna ?? null;
+
+        const parseSplitNode = (node, key) => {
+          if (!node) return null;
+          if (Array.isArray(node)) {
+            const days = normalizeDaysList(node, key);
+            return days.length ? { id: key, name: fallback[key].name, description: fallback[key].description, days } : null;
+          }
+          if (typeof node === 'object') {
+            const daysSource = Array.isArray(node.days)
+              ? node.days
+              : (Array.isArray(node.dias)
+                ? node.dias
+                : (Array.isArray(node.routines) ? node.routines : null));
+            if (daysSource) {
+              const days = normalizeDaysList(daysSource, key);
+              if (days.length > 0) {
+                return {
+                  id: key,
+                  name: String(node.name || node.title || fallback[key].name),
+                  description: String(node.description || fallback[key].description),
+                  days
+                };
+              }
             }
           }
-        });
+          return null;
+        };
 
-        ['ppl', 'ul'].forEach(groupKey => {
-          if (!mappedSplits[groupKey] && looseDaysByGroup[groupKey].length > 0) {
-            mappedSplits[groupKey] = {
-              id: groupKey,
-              name: fallback[groupKey].name,
-              description: fallback[groupKey].description,
-              days: looseDaysByGroup[groupKey]
-            };
-          }
-        });
+        const parsedPpl = parseSplitNode(pplCandidate, 'ppl');
+        const parsedUl = parseSplitNode(ulCandidate, 'ul');
 
-        const hasAnyMappedSplit = Object.keys(mappedSplits).length > 0;
-        if (!hasAnyMappedSplit) {
+        if (!parsedPpl && !parsedUl) {
           return null;
         }
 
-        ['ppl', 'ul'].forEach(key => {
-          if (mappedSplits[key] && mappedSplits[key].days.length > 0) {
-            out[key] = mappedSplits[key];
-          } else {
-            const firstAvailableKey = Object.keys(mappedSplits)[0];
-            out[key] = mappedSplits[firstAvailableKey]
-              ? JSON.parse(JSON.stringify(mappedSplits[firstAvailableKey]))
-              : fallback[key];
-            out[key].id = key;
-          }
-        });
-
+        out.ppl = parsedPpl || fallback.ppl;
+        out.ul = parsedUl || fallback.ul;
         return out;
+      }
+
+      function computeSessionVolumeFromExercises(exercises) {
+        if (!Array.isArray(exercises)) return 0;
+        let sum = 0;
+        exercises.forEach(ex => {
+          if (!ex || !Array.isArray(ex.sets)) return;
+          ex.sets.forEach(s => {
+            sum += parseDecimalInput(s.weight) * (parseInt(s.reps, 10) || 0);
+          });
+        });
+        return Math.round(sum * 10) / 10;
+      }
+
+      function computeSessionSetsCount(exercises) {
+        if (!Array.isArray(exercises)) return 0;
+        return exercises.reduce((acc, ex) => acc + (Array.isArray(ex.sets) ? ex.sets.length : 0), 0);
       }
 
       function normalizeHistoryEntry(entry, idx) {
         if (!entry || typeof entry !== 'object') return null;
-        const rawExercises = Array.isArray(entry.exercises) ? entry.exercises : [];
+        const rawExercises = Array.isArray(entry.exercises)
+          ? entry.exercises
+          : (Array.isArray(entry.ejercicios) ? entry.ejercicios : []);
         const exercises = rawExercises
           .filter(ex => ex && typeof ex === 'object')
           .map((ex, exIdx) => {
-            const name = String(ex.name || ex.exercise || `Ejercicio ${exIdx + 1}`).trim();
-            const rawSets = Array.isArray(ex.sets) ? ex.sets : [];
+            const name = String(ex.name || ex.exercise || ex.ejercicio || ex.title || `Ejercicio ${exIdx + 1}`).trim();
+            const rawSets = Array.isArray(ex.sets)
+              ? ex.sets
+              : (Array.isArray(ex.series) ? ex.series : []);
             const sets = rawSets
               .filter(s => s && typeof s === 'object')
               .map(s => ({
@@ -674,7 +834,7 @@
               }));
             return {
               name,
-              muscle: String(ex.muscle || inferMuscleGroup(name)),
+              muscle: normalizeMuscleLabel(ex.muscle, name),
               sets
             };
           })
@@ -682,24 +842,19 @@
 
         if (exercises.length === 0) return null;
 
-        const computedSets = exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
-        const computedVolume = Math.round(exercises.reduce((acc, ex) => (
-          acc + ex.sets.reduce((sAcc, s) => sAcc + (parseDecimalInput(s.weight) * (parseInt(s.reps, 10) || 0)), 0)
-        ), 0) * 10) / 10;
-
+        const computedSets = computeSessionSetsCount(exercises);
+        const computedVolume = computeSessionVolumeFromExercises(exercises);
         const parsedDate = entry.date ? new Date(entry.date) : new Date();
         const isoDate = Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
 
         return {
-          id: String(entry.id || `hist_imp_${Date.now()}_${idx}`),
+          id: String(entry.id || `hist_${Date.now()}_${idx}`),
           date: isoDate,
           splitName: String(entry.splitName || entry.split || 'PPL'),
-          dayName: String(entry.dayName || entry.day || entry.title || 'Sesión importada'),
+          dayName: String(entry.dayName || entry.day || 'Sesión registrada'),
           durationSec: Math.max(0, parseInt(entry.durationSec ?? entry.duration ?? 0, 10) || 0),
-          totalVolume: Number.isFinite(parseDecimalInput(entry.totalVolume)) && entry.totalVolume !== undefined
-            ? Math.max(0, parseDecimalInput(entry.totalVolume))
-            : computedVolume,
-          totalSets: Math.max(1, parseInt(entry.totalSets, 10) || computedSets),
+          totalVolume: computedVolume,
+          totalSets: computedSets,
           exercises
         };
       }
@@ -719,27 +874,9 @@
           clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
         }
 
-        try {
-          return JSON.parse(clean);
-        } catch (_) {
-          const firstObj = clean.indexOf('{');
-          const lastObj = clean.lastIndexOf('}');
-          if (firstObj !== -1 && lastObj > firstObj) {
-            return JSON.parse(clean.slice(firstObj, lastObj + 1));
-          }
-          const firstArr = clean.indexOf('[');
-          const lastArr = clean.lastIndexOf(']');
-          if (firstArr !== -1 && lastArr > firstArr) {
-            return JSON.parse(clean.slice(firstArr, lastArr + 1));
-          }
-          throw new Error('JSON mal formado');
-        }
+        return JSON.parse(clean);
       }
 
-      /**
-       * Persiste los cambios de ejercicios, series, pesos y repeticiones de una sesión
-       * en la plantilla del día correspondiente para que se mantengan cuando vuelva a tocar.
-       */
       function persistSessionChangesToDayTemplate(sessionObj) {
         if (!sessionObj || !Array.isArray(sessionObj.exercises)) return false;
         const split = state.routines[sessionObj.splitId];
@@ -752,14 +889,13 @@
             ? ex.sets
             : [{ weight: 20, reps: 10 }];
           const firstSet = setsList[0];
-          const lastSet = setsList[setsList.length - 1];
-          const weightVal = Math.max(0, parseDecimalInput(firstSet.weight ?? lastSet.weight ?? 20));
-          const repsVal = Math.max(1, parseInt(firstSet.reps ?? lastSet.reps ?? 10, 10) || 10);
+          const weightVal = Math.max(0, parseDecimalInput(firstSet.weight ?? 20));
+          const repsVal = Math.max(1, parseInt(firstSet.reps ?? 10, 10) || 10);
 
           return {
             id: ex.id || `${day.id}_ex_${idx + 1}`,
             name: String(ex.name || `Ejercicio ${idx + 1}`),
-            muscle: String(ex.muscle || inferMuscleGroup(String(ex.name || ''))),
+            muscle: normalizeMuscleLabel(ex.muscle, String(ex.name || '')),
             targetSets: Math.max(1, setsList.length),
             repRange: String(ex.repRange || `${repsVal} reps`),
             restSec: Math.max(15, parseInt(ex.restSec, 10) || 90),
@@ -773,23 +909,22 @@
         return true;
       }
 
-      function saveState() {
-        try {
-          safeStore.set(STORAGE_KEYS.ROUTINES, JSON.stringify(state.routines));
-          safeStore.set(STORAGE_KEYS.ACTIVE_SELECTION, JSON.stringify({
-            splitId: state.activeSplitId,
-            dayId: state.activeDayId
-          }));
-          safeStore.set(STORAGE_KEYS.SETTINGS, JSON.stringify({
-            weightStep: state.weightStep,
-            defaultRest: state.timer.defaultDuration
-          }));
-          safeStore.set(STORAGE_KEYS.LAST_RECORDS, JSON.stringify(state.lastRecords));
-          safeStore.set(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
-          if (state.activeSession) {
-            safeStore.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.activeSession));
-          }
-        } catch (err) {}
+      function rebuildLastRecordsFromHistory() {
+        const nextRecords = {};
+        const chronological = [...state.history].sort((a, b) => new Date(a.date) - new Date(b.date));
+        chronological.forEach(session => {
+          if (!Array.isArray(session.exercises)) return;
+          session.exercises.forEach(ex => {
+            if (ex && ex.name && Array.isArray(ex.sets) && ex.sets.length > 0) {
+              const lastSet = ex.sets[ex.sets.length - 1];
+              nextRecords[ex.name] = {
+                weight: parseDecimalInput(lastSet.weight),
+                reps: parseInt(lastSet.reps, 10) || 0
+              };
+            }
+          });
+        });
+        state.lastRecords = nextRecords;
       }
 
       function loadState() {
@@ -823,17 +958,21 @@
             }
           }
 
-          const rawRecords = safeStore.get(STORAGE_KEYS.LAST_RECORDS);
-          const parsedRecords = rawRecords ? parseJsonFlexible(rawRecords) : null;
-          state.lastRecords = parsedRecords && typeof parsedRecords === 'object' && !Array.isArray(parsedRecords)
-            ? parsedRecords
-            : {};
-
           const rawHistory = safeStore.get(STORAGE_KEYS.HISTORY);
           const parsedHistory = rawHistory ? parseJsonFlexible(rawHistory) : null;
           state.history = Array.isArray(parsedHistory)
             ? parsedHistory.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean)
-            : [];
+            : JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+
+          const rawRecords = safeStore.get(STORAGE_KEYS.LAST_RECORDS);
+          const parsedRecords = rawRecords ? parseJsonFlexible(rawRecords) : null;
+          if (parsedRecords && typeof parsedRecords === 'object' && !Array.isArray(parsedRecords)) {
+            state.lastRecords = parsedRecords;
+          } else if (state.history.length > 0) {
+            rebuildLastRecordsFromHistory();
+          } else {
+            state.lastRecords = JSON.parse(JSON.stringify(DEFAULT_LAST_RECORDS));
+          }
 
           const rawSession = safeStore.get(STORAGE_KEYS.ACTIVE_SESSION);
           const parsedSession = rawSession ? parseJsonFlexible(rawSession) : null;
@@ -847,6 +986,9 @@
           ) {
             state.activeSplitId = parsedSession.splitId;
             state.activeDayId = parsedSession.dayId;
+            parsedSession.exercises.forEach(ex => {
+              ex.muscle = normalizeMuscleLabel(ex.muscle, ex.name);
+            });
             state.activeSession = parsedSession;
           } else {
             buildSessionFromActiveDay(false);
@@ -855,21 +997,44 @@
           state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
           state.activeSplitId = 'ppl';
           state.activeDayId = state.routines.ppl.days[0].id;
-          state.history = [];
-          state.lastRecords = {};
+          state.history = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+          state.lastRecords = JSON.parse(JSON.stringify(DEFAULT_LAST_RECORDS));
           buildSessionFromActiveDay(false);
         }
       }
 
-      function hasCompletedSetsInSession(session) {
-        if (!session || !Array.isArray(session.exercises)) return false;
-        return session.exercises.some(ex => Array.isArray(ex.sets) && ex.sets.some(s => s.completed));
+      function saveState() {
+        try {
+          safeStore.set(STORAGE_KEYS.ROUTINES, JSON.stringify(state.routines));
+          safeStore.set(STORAGE_KEYS.ACTIVE_SELECTION, JSON.stringify({
+            splitId: state.activeSplitId,
+            dayId: state.activeDayId
+          }));
+          safeStore.set(STORAGE_KEYS.SETTINGS, JSON.stringify({
+            weightStep: state.weightStep,
+            defaultRest: state.timer.defaultDuration
+          }));
+          safeStore.set(STORAGE_KEYS.LAST_RECORDS, JSON.stringify(state.lastRecords));
+          safeStore.set(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+          if (state.activeSession) {
+            safeStore.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.activeSession));
+          }
+        } catch (err) {}
       }
 
-      /**
-       * Construye una sesión nueva para el día activo usando los ejercicios y pesos
-       * guardados en la plantilla del día (que reflejan las modificaciones guardadas de hoy).
-       */
+      function hasSessionProgressInCourse(session) {
+        if (!session || !Array.isArray(session.exercises)) return false;
+        return session.exercises.some(ex => {
+          if (!ex || !Array.isArray(ex.sets)) return false;
+          return ex.sets.some(s => {
+            if (s.completed) return true;
+            const w = parseDecimalInput(s.weight);
+            const r = parseInt(s.reps, 10) || 0;
+            return w !== 20 || r !== 10;
+          });
+        });
+      }
+
       function buildSessionFromActiveDay(preserveClock = false) {
         const split = state.routines[state.activeSplitId] || state.routines.ppl;
         let day = split.days.find(d => d.id === state.activeDayId);
@@ -882,7 +1047,10 @@
           ? state.activeSession.startedAt
           : Date.now();
 
-        const dayExercises = Array.isArray(day.exercises) ? day.exercises : [];
+        let dayExercises = Array.isArray(day.exercises) && day.exercises.length > 0
+          ? day.exercises
+          : createFallbackDayExercises(day.name, split.id, 0);
+        day.exercises = dayExercises;
 
         state.activeSession = {
           splitId: split.id,
@@ -892,12 +1060,11 @@
           startedAt: prevStartedAt,
           modifiedFromTemplate: false,
           exercises: dayExercises.map(ex => {
-            const hasSavedDayWeight = typeof ex.defaultWeight === 'number' && !Number.isNaN(ex.defaultWeight);
             const lastRec = state.lastRecords[ex.name];
-            const baseWeight = hasSavedDayWeight
-              ? ex.defaultWeight
-              : (lastRec ? lastRec.weight : 20);
-            const baseReps = ex.defaultReps || (lastRec ? lastRec.reps : 10);
+            const hasSavedDayWeight = typeof ex.defaultWeight === 'number' && !Number.isNaN(ex.defaultWeight);
+            const hasSavedDayReps = typeof ex.defaultReps === 'number' && !Number.isNaN(ex.defaultReps) && ex.defaultReps > 0;
+            const baseWeight = lastRec ? lastRec.weight : (hasSavedDayWeight ? ex.defaultWeight : 20);
+            const baseReps = lastRec && lastRec.reps > 0 ? lastRec.reps : (hasSavedDayReps ? ex.defaultReps : 10);
 
             const sets = [];
             for (let i = 0; i < (ex.targetSets || 3); i++) {
@@ -912,7 +1079,7 @@
             return {
               id: ex.id,
               name: ex.name,
-              muscle: ex.muscle || 'General',
+              muscle: normalizeMuscleLabel(ex.muscle, ex.name),
               repRange: ex.repRange || '8-12',
               restSec: ex.restSec || 90,
               notes: ex.notes || '',
@@ -923,25 +1090,106 @@
         saveState();
       }
 
-      function rebuildLastRecordsFromHistory() {
-        const nextRecords = {};
-        const chronological = [...state.history].sort((a, b) => new Date(a.date) - new Date(b.date));
-        chronological.forEach(session => {
-          if (!Array.isArray(session.exercises)) return;
-          session.exercises.forEach(ex => {
-            if (ex && ex.name && Array.isArray(ex.sets) && ex.sets.length > 0) {
-              const lastSet = ex.sets[ex.sets.length - 1];
-              nextRecords[ex.name] = {
-                weight: parseDecimalInput(lastSet.weight),
-                reps: parseInt(lastSet.reps, 10) || 0
-              };
-            }
-          });
-        });
-        state.lastRecords = nextRecords;
-      }
+      function applyImportedDataToState(parsed) {
+        let importedSomething = false;
+        let importedRoutines = false;
+        let importedHistory = false;
+        let importedRecords = false;
 
-      let currentManifestUrl = null;
+        if (Array.isArray(parsed)) {
+          const cleanRoutines = sanitizeRoutines(parsed);
+          if (!cleanRoutines) {
+            throw new Error('El array de rutinas no tiene días o ejercicios válidos.');
+          }
+          state.routines = cleanRoutines;
+          importedSomething = true;
+          importedRoutines = true;
+        } else if (parsed && typeof parsed === 'object') {
+          const source = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
+            ? parsed.data
+            : parsed;
+
+          const routinesCandidate = source.routines ?? source.rutinas ?? source.splits ?? source.days ?? null;
+          if (routinesCandidate) {
+            const cleanRoutines = sanitizeRoutines(routinesCandidate);
+            if (!cleanRoutines) {
+              throw new Error('El bloque de rutinas no tiene días o ejercicios válidos.');
+            }
+            state.routines = cleanRoutines;
+            importedSomething = true;
+            importedRoutines = true;
+          }
+
+          const historyCandidate = Array.isArray(source.history)
+            ? source.history
+            : (Array.isArray(source.historial) ? source.historial : null);
+          if (Array.isArray(historyCandidate)) {
+            state.history = historyCandidate.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
+            importedSomething = true;
+            importedHistory = true;
+          }
+
+          if (source.lastRecords && typeof source.lastRecords === 'object' && !Array.isArray(source.lastRecords)) {
+            const cleanRecords = {};
+            Object.keys(source.lastRecords).forEach(exName => {
+              const rec = source.lastRecords[exName];
+              if (rec && typeof rec === 'object') {
+                cleanRecords[exName] = {
+                  weight: Math.max(0, parseDecimalInput(rec.weight ?? rec.kg ?? 0)),
+                  reps: Math.max(0, parseInt(rec.reps ?? rec.repetitions ?? 0, 10) || 0)
+                };
+              }
+            });
+            state.lastRecords = cleanRecords;
+            importedSomething = true;
+            importedRecords = true;
+          } else if (importedHistory) {
+            rebuildLastRecordsFromHistory();
+          }
+
+          if (!importedSomething) {
+            const directRoutines = sanitizeRoutines(source);
+            if (directRoutines) {
+              state.routines = directRoutines;
+              importedSomething = true;
+              importedRoutines = true;
+            }
+          }
+
+          if (!importedSomething) {
+            throw new Error('No se encontraron rutinas ni historial en el JSON.');
+          }
+        } else {
+          throw new Error('El JSON debe ser un objeto o array válido.');
+        }
+
+        if (importedRoutines) {
+          const currentSplit = state.routines[state.activeSplitId] ? state.activeSplitId : (state.routines.ppl ? 'ppl' : 'ul');
+          state.activeSplitId = currentSplit;
+          const validDays = state.routines[currentSplit].days;
+          if (!validDays.some(d => d.id === state.activeDayId)) {
+            state.activeDayId = validDays[0].id;
+          }
+          const foundIdx = validDays.findIndex(d => d.id === state.activeDayId);
+          state.routineEditDayIdx = foundIdx >= 0 ? foundIdx : 0;
+        } else {
+          const currentSplit = state.routines[state.activeSplitId] || state.routines.ppl || state.routines.ul;
+          state.activeSplitId = currentSplit.id;
+          if (!currentSplit.days.some(d => d.id === state.activeDayId)) {
+            state.activeDayId = currentSplit.days[0].id;
+          }
+          const foundIdx = currentSplit.days.findIndex(d => d.id === state.activeDayId);
+          state.routineEditDayIdx = foundIdx >= 0 ? foundIdx : 0;
+        }
+
+        state.progressFilter.selectedExercise = '';
+        state.progressFilter.selectedPointIdx = null;
+
+        state.activeSession = null;
+        buildSessionFromActiveDay(false);
+
+        return { importedRoutines, importedHistory, importedRecords };
+      }
 
       function setupDynamicPWA() {
         try {
@@ -961,18 +1209,10 @@
             ]
           };
           const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-          const nextUrl = URL.createObjectURL(blob);
-          let link = document.querySelector('link[rel="manifest"]');
-          if (!link) {
-            link = document.createElement('link');
-            link.rel = 'manifest';
-            document.head.appendChild(link);
-          }
-          link.href = nextUrl;
-          if (currentManifestUrl && currentManifestUrl !== nextUrl) {
-            URL.revokeObjectURL(currentManifestUrl);
-          }
-          currentManifestUrl = nextUrl;
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
         } catch (e) {}
       }
 
@@ -1026,28 +1266,36 @@
         } catch (e) {}
       }
 
+      function syncTimerWithClock() {
+        if (!state.timer.isRunning || !state.timer.endTime) return;
+        const leftSec = Math.max(0, Math.ceil((state.timer.endTime - Date.now()) / 1000));
+        state.timer.remaining = leftSec;
+        if (leftSec <= 0) {
+          state.timer.isRunning = false;
+          state.timer.endTime = null;
+          state.timer.isFinished = true;
+          if (state.timer.intervalId) {
+            clearInterval(state.timer.intervalId);
+            state.timer.intervalId = null;
+          }
+          playBeep('finish');
+        }
+      }
+
       function startRestTimer(seconds) {
         unlockAudioContext();
-        const dur = typeof seconds === 'number' ? seconds : state.timer.defaultDuration;
+        const dur = typeof seconds === 'number' && seconds > 0 ? seconds : state.timer.defaultDuration;
         state.timer.total = dur;
         state.timer.remaining = dur;
+        state.timer.endTime = Date.now() + dur * 1000;
         state.timer.isRunning = true;
         state.timer.isFinished = false;
 
         if (state.timer.intervalId) clearInterval(state.timer.intervalId);
         state.timer.intervalId = setInterval(() => {
-          if (state.timer.remaining > 0) {
-            state.timer.remaining--;
-            updateTimerUI();
-            if (state.timer.remaining === 0) {
-              state.timer.isRunning = false;
-              state.timer.isFinished = true;
-              clearInterval(state.timer.intervalId);
-              playBeep('finish');
-              updateTimerUI();
-            }
-          }
-        }, 1000);
+          syncTimerWithClock();
+          updateTimerUI();
+        }, 500);
         updateTimerUI();
       }
 
@@ -1058,35 +1306,48 @@
           return;
         }
         if (state.timer.isRunning) {
+          syncTimerWithClock();
           state.timer.isRunning = false;
-          clearInterval(state.timer.intervalId);
-        } else {
-          if (state.timer.remaining <= 0) {
-            state.timer.remaining = state.timer.defaultDuration;
-            state.timer.total = state.timer.defaultDuration;
+          state.timer.endTime = null;
+          if (state.timer.intervalId) {
+            clearInterval(state.timer.intervalId);
+            state.timer.intervalId = null;
           }
-          startRestTimer(state.timer.remaining);
+        } else {
+          const targetSec = state.timer.remaining > 0 ? state.timer.remaining : state.timer.defaultDuration;
+          state.timer.total = Math.max(state.timer.total, targetSec);
+          startRestTimer(targetSec);
           return;
         }
         updateTimerUI();
       }
 
-      function skipRestTimer() {
-        if (state.timer.intervalId) clearInterval(state.timer.intervalId);
+      function reloadTimerWithoutStarting(seconds) {
+        if (state.timer.intervalId) {
+          clearInterval(state.timer.intervalId);
+          state.timer.intervalId = null;
+        }
+        const dur = typeof seconds === 'number' && seconds > 0 ? seconds : 120;
+        state.timer.defaultDuration = dur;
+        state.timer.total = dur;
+        state.timer.remaining = dur;
+        state.timer.endTime = null;
         state.timer.isRunning = false;
         state.timer.isFinished = false;
-        state.timer.remaining = state.timer.defaultDuration;
-        state.timer.total = state.timer.defaultDuration;
+        saveState();
         updateTimerUI();
       }
 
-      function reloadTimerStopped(seconds = 120) {
-        if (state.timer.intervalId) clearInterval(state.timer.intervalId);
-        const dur = Math.max(5, Number(seconds) || 120);
+      function skipRestTimer() {
+        if (state.timer.intervalId) {
+          clearInterval(state.timer.intervalId);
+          state.timer.intervalId = null;
+        }
         state.timer.isRunning = false;
+        state.timer.endTime = null;
         state.timer.isFinished = false;
-        state.timer.total = dur;
-        state.timer.remaining = dur;
+        state.timer.remaining = state.timer.defaultDuration;
+        state.timer.total = state.timer.defaultDuration;
         updateTimerUI();
       }
 
@@ -1110,21 +1371,21 @@
           iconPause.classList.remove('hidden');
           statusEl.textContent = 'Descansando...';
           statusEl.className = 'text-[10px] uppercase font-bold tracking-wider text-amberAlert';
-          displayEl.className = 'text-2xl font-mono font-extrabold text-amberAlert leading-none mt-0.5';
+          displayEl.className = 'text-xl font-mono font-extrabold text-amberAlert leading-none mt-0.5';
           cardEl.classList.remove('timer-finished-alert');
         } else if (state.timer.isFinished) {
           iconPlay.classList.remove('hidden');
           iconPause.classList.add('hidden');
           statusEl.textContent = '¡TIEMPO CUMPLIDO!';
           statusEl.className = 'text-[10px] uppercase font-extrabold tracking-wider text-amber-300';
-          displayEl.className = 'text-2xl font-mono font-extrabold text-amber-300 leading-none mt-0.5';
+          displayEl.className = 'text-xl font-mono font-extrabold text-amber-300 leading-none mt-0.5';
           cardEl.classList.add('timer-finished-alert');
         } else {
           iconPlay.classList.remove('hidden');
           iconPause.classList.add('hidden');
           statusEl.textContent = `Listo (${state.timer.defaultDuration}s)`;
           statusEl.className = 'text-[10px] uppercase font-bold tracking-wider text-zinc-400';
-          displayEl.className = 'text-2xl font-mono font-extrabold text-white leading-none mt-0.5';
+          displayEl.className = 'text-xl font-mono font-extrabold text-white leading-none mt-0.5';
           cardEl.classList.remove('timer-finished-alert');
         }
 
@@ -1158,6 +1419,16 @@
           const m = Math.floor(elapsed / 60);
           const s = elapsed % 60;
           durEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        const badgeEl = document.getElementById('session-live-badge');
+        if (badgeEl) {
+          const hasDone = Boolean(
+            state.activeSession &&
+            Array.isArray(state.activeSession.exercises) &&
+            state.activeSession.exercises.some(ex => Array.isArray(ex.sets) && ex.sets.some(s => s.completed))
+          );
+          badgeEl.classList.toggle('hidden', !hasDone);
         }
       }
 
@@ -1241,6 +1512,13 @@
         const container = document.getElementById('app-content');
         const subtitle = document.getElementById('header-subtitle');
 
+        if (!state.routines || !state.routines.ppl || !state.routines.ul) {
+          state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
+        }
+        if (!state.activeSession || !Array.isArray(state.activeSession.exercises) || state.activeSession.exercises.length === 0) {
+          buildSessionFromActiveDay(false);
+        }
+
         if (state.currentTab === 'workout') {
           subtitle.textContent = state.activeSession ? state.activeSession.dayName : 'Entrenar';
           container.innerHTML = renderWorkoutView();
@@ -1258,7 +1536,7 @@
       }
 
       function renderWorkoutView() {
-        const split = state.routines[state.activeSplitId];
+        const split = state.routines[state.activeSplitId] || state.routines.ppl;
         const session = state.activeSession;
         let doneSets = 0;
         let totalSets = 0;
@@ -1306,25 +1584,14 @@
             </div>
           </div>
 
-          ${session.modifiedFromTemplate ? `
-            <div class="bg-iosBlue/15 border border-iosBlue/50 rounded-2xl p-3 mb-4 flex items-center justify-between gap-2">
-              <div class="text-xs text-blue-200">
-                <span class="font-bold">Entrenamiento modificado hoy.</span> ¿Guardar en el día para próximas veces?
-              </div>
-              <button type="button" data-action="sync-session-template" class="shrink-0 px-3 py-2 rounded-xl bg-iosBlue text-white text-xs font-extrabold btn-tactile">
-                Guardar en día
-              </button>
-            </div>
-          ` : ''}
-
           <div class="space-y-4">
             ${session.exercises.map((ex, exIdx) => {
-              const firstSetWeight = ex.sets && ex.sets[0] ? ex.sets[0].weight : 0;
-              const firstSetReps = ex.sets && ex.sets[0] ? ex.sets[0].reps : 0;
+              const lastRec = state.lastRecords[ex.name];
+              const lastText = lastRec ? `Últ: ${lastRec.weight}kg × ${lastRec.reps}` : `Obj: ${ex.repRange} reps`;
               return `
                 <div class="bg-card border border-borderSubtle rounded-2xl overflow-hidden">
-                  <div class="p-3.5 border-b border-borderSubtle bg-cardSub/50">
-                    <div class="flex items-start justify-between gap-2">
+                  <div class="p-3 border-b border-borderSubtle bg-cardSub/50">
+                    <div class="flex items-start justify-between gap-1.5">
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
                           <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-oled border border-borderSubtle text-zinc-300">${escapeAttr(ex.muscle || 'General')}</span>
@@ -1332,17 +1599,17 @@
                         </div>
                         <h3 class="text-sm font-extrabold text-white leading-snug mt-1">${escapeAttr(ex.name)}</h3>
                         <div class="mt-1">
-                          <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-oled border border-borderSubtle text-neon font-bold">Hoy: ${firstSetWeight}kg × ${firstSetReps}</span>
+                          <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-oled border border-borderSubtle text-neon font-bold">${lastText}</span>
                         </div>
                       </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" data-action="open-edit-session-ex" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-zinc-200 btn-tactile" aria-label="Editar ejercicio en sesión">
-                          ✎ Editar
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-action="open-edit-session-ex" data-ex-idx="${exIdx}" class="w-9 h-9 rounded-xl bg-oled border border-borderSubtle text-xs font-bold text-zinc-100 flex items-center justify-center btn-tactile" aria-label="Editar ejercicio" title="Editar ejercicio">
+                          ✎
                         </button>
-                        <button type="button" data-action="open-swap-modal" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-iosBlue btn-tactile">
-                          ⇄ Cambiar
+                        <button type="button" data-action="open-swap-modal" data-ex-idx="${exIdx}" class="px-2 h-9 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-iosBlue flex items-center justify-center btn-tactile" title="Cambiar ejercicio">
+                          ⇄
                         </button>
-                        <button type="button" data-action="add-session-set" data-ex-idx="${exIdx}" class="px-2.5 py-2.5 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-neon btn-tactile">
+                        <button type="button" data-action="add-session-set" data-ex-idx="${exIdx}" class="px-2 h-9 rounded-xl bg-oled border border-borderSubtle text-[11px] font-bold text-neon flex items-center justify-center btn-tactile">
                           + Serie
                         </button>
                       </div>
@@ -1352,35 +1619,38 @@
 
                   <div class="divide-y divide-borderSubtle/60">
                     ${ex.sets.map((set, setIdx) => `
-                      <div class="p-2.5 transition-colors ${set.completed ? 'bg-neon/10' : ''}">
+                      <div class="px-2 py-2.5 transition-colors ${set.completed ? 'bg-neon/10' : ''}">
                         <div class="flex items-center justify-between gap-1.5">
-                          <div class="flex flex-col items-center justify-center w-6 shrink-0">
+                          <div class="flex flex-col items-center justify-center w-5 shrink-0">
                             <span class="text-[11px] font-mono font-extrabold ${set.completed ? 'text-neon' : 'text-zinc-400'}">#${setIdx + 1}</span>
+                            ${setIdx < ex.sets.length - 1 ? `
+                              <button type="button" data-action="copy-set-down" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-0.5 text-[10px] font-mono text-iosBlue hover:text-blue-300 p-0.5 btn-tactile" aria-label="Copiar peso y reps a siguientes series" title="Aplicar a siguientes series">↓</button>
+                            ` : ''}
                             ${ex.sets.length > 1 ? `
-                              <button type="button" data-action="remove-session-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-0.5 text-[11px] text-zinc-500 hover:text-red-400 p-1 btn-tactile" aria-label="Quitar serie">✕</button>
+                              <button type="button" data-action="remove-session-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="mt-0.5 text-[11px] text-zinc-500 hover:text-red-400 p-0.5 btn-tactile" aria-label="Quitar serie">✕</button>
                             ` : ''}
                           </div>
 
                           <div class="flex-1 min-w-0 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1">
-                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Peso (kg)</div>
+                            <div class="text-[8px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Peso (kg)</div>
                             <div class="flex items-center justify-between gap-0.5">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="-${state.weightStep}" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">−</button>
-                              <input type="text" inputmode="decimal" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" value="${escapeAttr(set.weight)}" class="w-11 min-w-0 text-center bg-transparent font-mono font-extrabold text-sm text-white focus:outline-none">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="${state.weightStep}" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">+</button>
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="-${state.weightStep}" class="w-8 h-9 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center shrink-0 btn-tactile">−</button>
+                              <input type="text" inputmode="decimal" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" value="${escapeAttr(set.weight)}" class="w-11 min-w-0 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="weight" data-delta="${state.weightStep}" class="w-8 h-9 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center shrink-0 btn-tactile">+</button>
                             </div>
                           </div>
 
                           <div class="flex-1 min-w-0 bg-oled border ${set.completed ? 'border-neon/50' : 'border-borderSubtle'} rounded-xl p-1">
-                            <div class="text-[9px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Reps</div>
+                            <div class="text-[8px] uppercase text-center text-zinc-500 font-bold tracking-wider mb-0.5">Reps</div>
                             <div class="flex items-center justify-between gap-0.5">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="-1" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">−</button>
-                              <input type="number" inputmode="numeric" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" value="${set.reps}" class="w-9 min-w-0 text-center bg-transparent font-mono font-extrabold text-sm text-white focus:outline-none">
-                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="1" class="w-8 h-10 shrink-0 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center btn-tactile">+</button>
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="-1" class="w-8 h-9 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center shrink-0 btn-tactile">−</button>
+                              <input type="number" inputmode="numeric" data-input="set-value" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" value="${set.reps}" class="w-9 min-w-0 text-center bg-transparent font-mono font-extrabold text-white focus:outline-none">
+                              <button type="button" data-action="adjust-set" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" data-field="reps" data-delta="1" class="w-8 h-9 rounded-lg bg-cardSub border border-borderSubtle text-white font-bold text-base flex items-center justify-center shrink-0 btn-tactile">+</button>
                             </div>
                           </div>
 
-                          <button type="button" data-action="toggle-set-complete" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="w-12 h-12 shrink-0 rounded-xl border-2 flex items-center justify-center transition-all btn-tactile ${set.completed ? 'bg-neon border-neon text-black shadow-md shadow-neon/30' : 'bg-oled border-zinc-700 text-zinc-600'}" aria-label="Completar serie">
-                            <svg class="w-6 h-6 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                          <button type="button" data-action="toggle-set-complete" data-ex-idx="${exIdx}" data-set-idx="${setIdx}" class="w-14 h-12 shrink-0 rounded-xl border-2 flex items-center justify-center transition-all btn-tactile ${set.completed ? 'bg-neon border-neon text-black shadow-md shadow-neon/30' : 'bg-oled border-zinc-700 text-zinc-500'}" aria-label="Confirmar serie">
+                            <svg class="w-7 h-7 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
                               <polyline points="20 6 9 17 4 12"/>
                             </svg>
                           </button>
@@ -1412,11 +1682,14 @@
       }
 
       function renderRoutinesView() {
-        const split = state.routines[state.activeSplitId];
+        const split = state.routines[state.activeSplitId] || state.routines.ppl;
         if (state.routineEditDayIdx >= split.days.length) {
           state.routineEditDayIdx = 0;
         }
         const day = split.days[state.routineEditDayIdx];
+        if (!Array.isArray(day.exercises) || day.exercises.length === 0) {
+          day.exercises = createFallbackDayExercises(day.name, split.id, state.routineEditDayIdx);
+        }
 
         return `
           <div class="bg-card border border-borderSubtle rounded-2xl p-3 mb-4">
@@ -1483,9 +1756,10 @@
                       <div class="flex items-center gap-1.5 mb-1">
                         <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-oled border border-borderSubtle text-zinc-300">${escapeAttr(ex.muscle || 'General')}</span>
                         <span class="text-[11px] font-mono text-neon font-bold">${ex.targetSets} × ${escapeAttr(ex.repRange)}</span>
-                        <span class="text-[11px] font-mono text-zinc-400">• ${ex.defaultWeight ?? 20}kg • ${ex.restSec}s</span>
+                        <span class="text-[11px] font-mono text-zinc-400">• ${ex.restSec}s</span>
                       </div>
                       <div class="text-sm font-bold text-white leading-snug">${escapeAttr(ex.name)}</div>
+                      <div class="text-[11px] font-mono text-zinc-300 mt-1">Peso base: <strong class="text-neon">${ex.defaultWeight} kg</strong></div>
                       ${ex.notes ? `<div class="text-[11px] text-zinc-400 mt-1">💡 ${escapeAttr(ex.notes)}</div>` : ''}
                     </div>
 
@@ -1512,7 +1786,7 @@
         state.history.forEach(session => {
           session.exercises.forEach(ex => {
             if (!uniqueMap.has(ex.name)) {
-              uniqueMap.set(ex.name, ex.muscle || inferMuscleGroup(ex.name));
+              uniqueMap.set(ex.name, normalizeMuscleLabel(ex.muscle, ex.name));
             }
           });
         });
@@ -1535,7 +1809,7 @@
           `;
         }
 
-        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos'];
+        const muscles = MUSCLE_FILTER_GROUPS;
         const filtered = allRecorded.filter(item => {
           const matchM = state.progressFilter.muscle === 'Todos' || item.muscle === state.progressFilter.muscle;
           const matchQ = !state.progressFilter.search || item.name.toLowerCase().includes(state.progressFilter.search.toLowerCase());
@@ -1557,7 +1831,7 @@
             </div>
             <div class="bg-card border border-borderSubtle rounded-2xl p-6 text-center">
               <p class="text-sm font-bold text-zinc-200">Sin ejercicios para este filtro</p>
-              <p class="text-xs text-zinc-400 mt-1">No hay registros en "${escapeAttr(state.progressFilter.muscle)}"${state.progressFilter.search ? ` con "${escapeAttr(state.progressFilter.search)}"` : ''}.</p>
+              <p class="text-xs text-zinc-400 mt-1">No hay registros que coincidan con el filtro seleccionado.</p>
               <button type="button" data-action="reset-progress-filters" class="mt-4 px-4 py-2.5 rounded-xl bg-cardSub border border-borderSubtle text-xs font-bold text-neon btn-tactile">
                 Mostrar todos
               </button>
@@ -1756,7 +2030,7 @@
 
       function renderHistoryView() {
         const totalWorkouts = state.history.length;
-        const totalVol = state.history.reduce((acc, item) => acc + (item.totalVolume || 0), 0);
+        const totalVol = state.history.reduce((acc, item) => acc + computeSessionVolumeFromExercises(item.exercises), 0);
 
         return `
           <div class="grid grid-cols-2 gap-3 mb-4">
@@ -1804,6 +2078,8 @@
                 const dateObj = new Date(item.date);
                 const dateStr = dateObj.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
                 const durMin = Math.round((item.durationSec || 0) / 60);
+                const calcVol = computeSessionVolumeFromExercises(item.exercises);
+                const calcSets = computeSessionSetsCount(item.exercises);
 
                 return `
                   <div class="bg-card border border-borderSubtle rounded-2xl p-3.5">
@@ -1813,8 +2089,8 @@
                         <h4 class="text-sm font-extrabold text-white mt-0.5">${escapeAttr(item.dayName)}</h4>
                       </div>
                       <div class="text-right">
-                        <div class="text-xs font-mono font-bold text-white">${(item.totalVolume || 0).toLocaleString('es-ES')} kg</div>
-                        <div class="text-[11px] text-zinc-400">${durMin} min • ${item.totalSets} series</div>
+                        <div class="text-xs font-mono font-bold text-white">${calcVol.toLocaleString('es-ES')} kg</div>
+                        <div class="text-[11px] text-zinc-400">${durMin} min • ${calcSets} series</div>
                       </div>
                     </div>
 
@@ -1863,27 +2139,28 @@
       }
 
       function applySplitSwitch(splitId) {
-        if (state.activeSplitId !== splitId) {
-          state.activeSplitId = splitId;
-          state.routineEditDayIdx = 0;
-          state.activeDayId = state.routines[splitId].days[0].id;
-          buildSessionFromActiveDay(false);
-          renderCurrentTab();
-        }
+        if (!state.routines[splitId]) return;
+        state.activeSplitId = splitId;
+        state.routineEditDayIdx = 0;
+        const days = state.routines[splitId].days;
+        state.activeDayId = days && days.length > 0 ? days[0].id : '';
+        buildSessionFromActiveDay(false);
+        renderCurrentTab();
       }
 
       function applyDaySwitch(dayId) {
-        if (state.activeDayId !== dayId) {
-          state.activeDayId = dayId;
-          const idx = state.routines[state.activeSplitId].days.findIndex(d => d.id === dayId);
-          if (idx >= 0) state.routineEditDayIdx = idx;
-          buildSessionFromActiveDay(false);
-          renderCurrentTab();
-        }
+        const split = state.routines[state.activeSplitId] || state.routines.ppl;
+        const found = split.days.find(d => d.id === dayId);
+        if (!found) return;
+        state.activeDayId = found.id;
+        const idx = split.days.findIndex(d => d.id === found.id);
+        if (idx >= 0) state.routineEditDayIdx = idx;
+        buildSessionFromActiveDay(false);
+        renderCurrentTab();
       }
 
       function renderExercisePickerModal() {
-        const muscles = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos'];
+        const muscles = MUSCLE_FILTER_GROUPS;
         const filtered = EXERCISE_CATALOG.filter(item => {
           const matchM = state.picker.muscle === 'Todos' || item.muscle === state.picker.muscle;
           const matchQ = !state.picker.query || item.name.toLowerCase().includes(state.picker.query.toLowerCase());
@@ -1948,8 +2225,7 @@
             toggleTimerPause();
             break;
           case 'timer-reload-120':
-            reloadTimerStopped(120);
-            showToast('120s cargados (pausado)');
+            reloadTimerWithoutStarting(120);
             break;
           case 'timer-skip':
             skipRestTimer();
@@ -1987,11 +2263,15 @@
 
           case 'request-select-split': {
             const splitId = btn.dataset.split;
-            if (state.activeSplitId === splitId) break;
-            if (hasCompletedSetsInSession(state.activeSession)) {
+            if (state.activeSplitId === splitId) {
+              buildSessionFromActiveDay(false);
+              renderCurrentTab();
+              break;
+            }
+            if (hasSessionProgressInCourse(state.activeSession)) {
               openModal(`
                 <h3 class="text-lg font-extrabold text-white mb-2">¿Cambiar de rutina?</h3>
-                <p class="text-xs text-zinc-400 mb-5">Tienes series completadas en la sesión actual y se reiniciará el reloj y el progreso en curso.</p>
+                <p class="text-xs text-zinc-400 mb-5">Tienes ajustes o series en la sesión actual y se reiniciará el reloj y el progreso en curso.</p>
                 <div class="grid grid-cols-2 gap-3">
                   <button type="button" data-action="close-modal" class="py-3.5 rounded-xl bg-cardSub text-zinc-200 text-xs font-bold btn-tactile">Cancelar</button>
                   <button type="button" data-action="confirm-select-split" data-split="${escapeAttr(splitId)}" class="py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Cambiar</button>
@@ -2012,11 +2292,15 @@
 
           case 'request-select-day': {
             const dayId = btn.dataset.dayId;
-            if (state.activeDayId === dayId) break;
-            if (hasCompletedSetsInSession(state.activeSession)) {
+            if (state.activeDayId === dayId) {
+              buildSessionFromActiveDay(false);
+              renderCurrentTab();
+              break;
+            }
+            if (hasSessionProgressInCourse(state.activeSession)) {
               openModal(`
                 <h3 class="text-lg font-extrabold text-white mb-2">¿Cambiar de día?</h3>
-                <p class="text-xs text-zinc-400 mb-5">Tienes series completadas en la sesión actual y se reiniciará el reloj y el progreso en curso.</p>
+                <p class="text-xs text-zinc-400 mb-5">Tienes ajustes o series en la sesión actual y se reiniciará el reloj y el progreso en curso.</p>
                 <div class="grid grid-cols-2 gap-3">
                   <button type="button" data-action="close-modal" class="py-3.5 rounded-xl bg-cardSub text-zinc-200 text-xs font-bold btn-tactile">Cancelar</button>
                   <button type="button" data-action="confirm-select-day" data-day-id="${escapeAttr(dayId)}" class="py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Cambiar</button>
@@ -2070,6 +2354,24 @@
             break;
           }
 
+          case 'copy-set-down': {
+            const exIdx = parseInt(btn.dataset.exIdx, 10);
+            const setIdx = parseInt(btn.dataset.setIdx, 10);
+            const ex = state.activeSession.exercises[exIdx];
+            const src = ex && ex.sets && ex.sets[setIdx];
+            if (src && setIdx < ex.sets.length - 1) {
+              for (let i = setIdx + 1; i < ex.sets.length; i++) {
+                ex.sets[i].weight = src.weight;
+                ex.sets[i].reps = src.reps;
+              }
+              persistSessionChangesToDayTemplate(state.activeSession);
+              saveState();
+              renderCurrentTab();
+              showToast('Peso y reps copiados');
+            }
+            break;
+          }
+
           case 'toggle-set-complete': {
             unlockAudioContext();
             const exIdx = parseInt(btn.dataset.exIdx, 10);
@@ -2099,7 +2401,7 @@
             persistSessionChangesToDayTemplate(state.activeSession);
             saveState();
             renderCurrentTab();
-            showToast('Serie añadida y guardada en el día');
+            showToast('Serie añadida');
             break;
           }
 
@@ -2119,8 +2421,8 @@
           case 'open-edit-session-ex': {
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const ex = state.activeSession.exercises[exIdx];
-            if (!ex) break;
-            const repsValue = ex.sets && ex.sets[0] ? (parseInt(ex.sets[0].reps, 10) || 10) : 10;
+            const muscles = ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps', 'Core', 'General'];
+            const currentMuscle = normalizeMuscleLabel(ex.muscle, ex.name);
             openModal(`
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-extrabold text-white">Editar Ejercicio en Sesión</h3>
@@ -2128,28 +2430,31 @@
               </div>
               <div class="space-y-3">
                 <div>
-                  <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Nombre del ejercicio</label>
+                  <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Nombre</label>
                   <input id="inp-sess-ex-name" type="text" value="${escapeAttr(ex.name)}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3.5 py-3 text-white focus:border-neon focus:outline-none">
                 </div>
-                <div class="grid grid-cols-3 gap-2.5">
+                <div class="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Series</label>
-                    <input id="inp-sess-ex-sets" type="number" min="1" max="15" value="${ex.sets.length}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Reps</label>
-                    <input id="inp-sess-ex-reps" type="number" min="1" max="100" value="${repsValue}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Grupo Muscular</label>
+                    <select id="inp-sess-ex-muscle" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-3 text-white">
+                      ${muscles.map(m => `<option value="${m}" ${currentMuscle === m ? 'selected' : ''}>${m}</option>`).join('')}
+                    </select>
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Descanso (s)</label>
-                    <input id="inp-sess-ex-rest" type="number" min="10" max="600" step="5" value="${ex.restSec || 90}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white focus:border-neon focus:outline-none">
+                    <input id="inp-sess-ex-rest" type="number" value="${ex.restSec}" step="15" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-2.5 text-center font-mono text-white">
                   </div>
                 </div>
-                <p class="text-[11px] text-zinc-400">
-                  Se guardará en este día para cuando te vuelva a tocar.
-                </p>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Rango de Reps Objetivo</label>
+                  <input id="inp-sess-ex-reps" type="text" value="${escapeAttr(ex.repRange || '8-12')}" class="w-full bg-oled border border-borderSubtle rounded-xl px-3.5 py-2.5 font-mono text-white focus:border-neon focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Notas técnicas</label>
+                  <input id="inp-sess-ex-notes" type="text" value="${escapeAttr(ex.notes || '')}" placeholder="Ej. Pausa 1s abajo" class="w-full bg-oled border border-borderSubtle rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-neon focus:outline-none">
+                </div>
                 <button type="button" data-action="save-edit-session-ex" data-ex-idx="${exIdx}" class="w-full mt-2 py-3.5 rounded-xl bg-neon text-black text-sm font-extrabold btn-tactile">
-                  Guardar Cambios en el Día
+                  Guardar Cambios
                 </button>
               </div>
             `);
@@ -2159,71 +2464,29 @@
           case 'save-edit-session-ex': {
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const ex = state.activeSession.exercises[exIdx];
-            if (!ex) break;
-
-            const nameInput = document.getElementById('inp-sess-ex-name');
-            const setsInput = document.getElementById('inp-sess-ex-sets');
-            const repsInput = document.getElementById('inp-sess-ex-reps');
-            const restInput = document.getElementById('inp-sess-ex-rest');
-
-            const newName = (nameInput ? nameInput.value : '').trim();
-            if (!newName) {
-              showToast('Escribe un nombre para el ejercicio');
+            const name = (document.getElementById('inp-sess-ex-name').value || '').trim();
+            if (!name) {
+              showToast('Escribe un nombre');
               return;
             }
-
-            const targetSets = Math.max(1, Math.min(15, parseInt(setsInput ? setsInput.value : ex.sets.length, 10) || 1));
-            const targetReps = Math.max(1, parseInt(repsInput ? repsInput.value : 10, 10) || 1);
-            const targetRest = Math.max(10, parseInt(restInput ? restInput.value : ex.restSec, 10) || 90);
-
-            ex.name = newName;
-            ex.muscle = inferMuscleGroup(newName);
-            ex.restSec = targetRest;
-            ex.repRange = `${targetReps} reps`;
-
-            const templateWeight = ex.sets.length > 0 ? parseDecimalInput(ex.sets[ex.sets.length - 1].weight) : 20;
-            const currentSets = Array.isArray(ex.sets) ? ex.sets : [];
-
-            if (targetSets > currentSets.length) {
-              const missing = targetSets - currentSets.length;
-              for (let i = 0; i < missing; i++) {
-                currentSets.push({
-                  id: 'set_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 7),
-                  weight: templateWeight,
-                  reps: targetReps,
-                  completed: false
-                });
-              }
-            } else if (targetSets < currentSets.length) {
-              currentSets.length = targetSets;
-            }
-
-            currentSets.forEach(s => {
-              if (!s.completed) {
-                s.reps = targetReps;
-              }
-            });
-
-            ex.sets = currentSets;
+            ex.name = name;
+            ex.muscle = document.getElementById('inp-sess-ex-muscle').value;
+            ex.restSec = Math.max(15, parseInt(document.getElementById('inp-sess-ex-rest').value, 10) || 90);
+            ex.repRange = (document.getElementById('inp-sess-ex-reps').value || '').trim() || '8-12';
+            ex.notes = (document.getElementById('inp-sess-ex-notes').value || '').trim();
             persistSessionChangesToDayTemplate(state.activeSession);
-
-            if (!state.timer.isRunning && !state.timer.isFinished) {
-              state.timer.total = targetRest;
-              state.timer.remaining = targetRest;
-              updateTimerUI();
-            }
-
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Guardado en el día para próximas sesiones');
+            showToast('Ejercicio actualizado');
             break;
           }
 
           case 'open-swap-modal': {
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const cur = state.activeSession.exercises[exIdx];
-            const alts = EXERCISE_CATALOG.filter(c => c.muscle === cur.muscle && c.name !== cur.name);
+            const curMuscle = normalizeMuscleLabel(cur.muscle, cur.name);
+            const alts = EXERCISE_CATALOG.filter(c => c.muscle === curMuscle && c.name !== cur.name);
             openModal(`
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-base font-extrabold text-white">Sustituir en Sesión</h3>
@@ -2267,7 +2530,7 @@
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio cambiado y guardado en el día');
+            showToast('Ejercicio cambiado');
             break;
           }
 
@@ -2282,16 +2545,7 @@
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio quitado y guardado en el día');
-            break;
-          }
-
-          case 'sync-session-template': {
-            if (persistSessionChangesToDayTemplate(state.activeSession)) {
-              saveState();
-              renderCurrentTab();
-              showToast('Cambios guardados en el día');
-            }
+            showToast('Ejercicio quitado');
             break;
           }
 
@@ -2339,7 +2593,7 @@
 
                 completedExercises.push({
                   name: ex.name,
-                  muscle: ex.muscle || 'General',
+                  muscle: normalizeMuscleLabel(ex.muscle, ex.name),
                   sets: done.map(s => ({ weight: parseDecimalInput(s.weight), reps: parseInt(s.reps, 10) || 0 }))
                 });
 
@@ -2574,7 +2828,8 @@
             const dayIdx = parseInt(btn.dataset.dayIdx, 10);
             const exIdx = parseInt(btn.dataset.exIdx, 10);
             const ex = state.routines[state.activeSplitId].days[dayIdx].exercises[exIdx];
-            const muscles = ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Brazos', 'Core'];
+            const muscles = ['Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps', 'Core'];
+            const currentMuscle = normalizeMuscleLabel(ex.muscle, ex.name);
             openModal(`
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-extrabold text-white">Editar Ejercicio</h3>
@@ -2589,7 +2844,7 @@
                   <div>
                     <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Grupo Muscular</label>
                     <select id="inp-edit-ex-muscle" class="w-full bg-oled border border-borderSubtle rounded-xl px-3 py-3 text-white">
-                      ${muscles.map(m => `<option value="${m}" ${(ex.muscle || 'General') === m ? 'selected' : ''}>${m}</option>`).join('')}
+                      ${muscles.map(m => `<option value="${m}" ${currentMuscle === m ? 'selected' : ''}>${m}</option>`).join('')}
                     </select>
                   </div>
                   <div>
@@ -2639,7 +2894,7 @@
             ex.notes = (document.getElementById('inp-edit-ex-notes').value || '').trim();
             saveState();
             if (state.activeDayId === day.id) {
-              buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+              buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
             }
             closeModal();
             renderCurrentTab();
@@ -2659,7 +2914,7 @@
               day.exercises[target] = tmp;
               saveState();
               if (state.activeDayId === day.id) {
-                buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+                buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
               }
               renderCurrentTab();
             }
@@ -2677,7 +2932,7 @@
             day.exercises.splice(exIdx, 1);
             saveState();
             if (state.activeDayId === day.id) {
-              buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+              buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
             }
             renderCurrentTab();
             showToast('Ejercicio eliminado');
@@ -2737,9 +2992,10 @@
               if (lastRec) ex.sets.forEach(s => { s.weight = lastRec.weight; s.reps = lastRec.reps; });
               persistSessionChangesToDayTemplate(state.activeSession);
             } else if (state.picker.targetType === 'session') {
+              const catalogItem = EXERCISE_CATALOG.find(c => c.name.toLowerCase() === name.toLowerCase());
               const lastRec = state.lastRecords[name];
-              const w = lastRec ? lastRec.weight : 20;
-              const r = lastRec ? lastRec.reps : 10;
+              const w = lastRec ? lastRec.weight : (catalogItem && typeof catalogItem.defaultWeight === 'number' ? catalogItem.defaultWeight : 20);
+              const r = lastRec && lastRec.reps > 0 ? lastRec.reps : (catalogItem && catalogItem.defaultReps ? catalogItem.defaultReps : 10);
               state.activeSession.exercises.push({
                 id: 'ex_' + stamp,
                 name,
@@ -2755,6 +3011,7 @@
               });
               persistSessionChangesToDayTemplate(state.activeSession);
             } else {
+              const catalogItem = EXERCISE_CATALOG.find(c => c.name.toLowerCase() === name.toLowerCase());
               const day = state.routines[state.activeSplitId].days[state.picker.dayIdx];
               day.exercises.push({
                 id: 'ex_' + stamp,
@@ -2763,19 +3020,19 @@
                 targetSets: 3,
                 repRange,
                 restSec,
-                defaultWeight: 20,
-                defaultReps: 10,
+                defaultWeight: catalogItem && typeof catalogItem.defaultWeight === 'number' ? catalogItem.defaultWeight : 20,
+                defaultReps: catalogItem && catalogItem.defaultReps ? catalogItem.defaultReps : 10,
                 notes: ''
               });
               if (state.activeDayId === day.id) {
-                buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+                buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
               }
             }
 
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio añadido y guardado en el día');
+            showToast('Ejercicio añadido');
             break;
           }
 
@@ -2798,7 +3055,8 @@
                       <option value="Espalda">Espalda</option>
                       <option value="Pierna">Pierna</option>
                       <option value="Hombro">Hombro</option>
-                      <option value="Brazos">Brazos</option>
+                      <option value="Bíceps">Bíceps</option>
+                      <option value="Tríceps">Tríceps</option>
                       <option value="Core">Core</option>
                     </select>
                   </div>
@@ -2853,13 +3111,13 @@
               const day = state.routines[state.activeSplitId].days[state.picker.dayIdx];
               day.exercises.push({ id: 'ex_' + stamp, name, muscle, targetSets: setsCount, repRange, restSec, defaultWeight: 20, defaultReps: 10, notes: '' });
               if (state.activeDayId === day.id) {
-                buildSessionFromActiveDay(!hasCompletedSetsInSession(state.activeSession));
+                buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
               }
             }
             saveState();
             closeModal();
             renderCurrentTab();
-            showToast('Ejercicio guardado en el día');
+            showToast('Ejercicio guardado');
             break;
           }
 
@@ -2935,12 +3193,12 @@
             const now = Date.now();
             const dMs = 24 * 60 * 60 * 1000;
             const demos = [
-              { id: 'demo_1', date: new Date(now - 38 * dMs).toISOString(), splitName: 'PPL', dayName: 'Empuje (Push)', durationSec: 3400, totalVolume: 3820, totalSets: 9, exercises: [{ name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', sets: [{ weight: 65, reps: 8 }, { weight: 65, reps: 7 }, { weight: 65, reps: 7 }] }, { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 22, reps: 10 }, { weight: 22, reps: 9 }, { weight: 22, reps: 8 }] }] },
+              { id: 'demo_1', date: new Date(now - 38 * dMs).toISOString(), splitName: 'PPL', dayName: 'Empuje (Push)', durationSec: 3400, totalVolume: 3820, totalSets: 6, exercises: [{ name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', sets: [{ weight: 65, reps: 8 }, { weight: 65, reps: 7 }, { weight: 65, reps: 7 }] }, { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 22, reps: 10 }, { weight: 22, reps: 9 }, { weight: 22, reps: 8 }] }] },
               { id: 'demo_2', date: new Date(now - 35 * dMs).toISOString(), splitName: 'PPL', dayName: 'Pierna (Legs)', durationSec: 3900, totalVolume: 5140, totalSets: 9, exercises: [{ name: 'Sentadilla Libre o Hack Squat', muscle: 'Pierna', sets: [{ weight: 80, reps: 8 }, { weight: 80, reps: 8 }, { weight: 80, reps: 7 }] }, { name: 'Extensiones de Cuádriceps en Máquina', muscle: 'Pierna', sets: [{ weight: 45, reps: 14 }, { weight: 45, reps: 13 }, { weight: 45, reps: 12 }] }, { name: 'Curl Femoral Tumbado o Sentado', muscle: 'Pierna', sets: [{ weight: 40, reps: 12 }, { weight: 40, reps: 12 }, { weight: 40, reps: 11 }] }] },
-              { id: 'demo_3', date: new Date(now - 26 * dMs).toISOString(), splitName: 'PPL', dayName: 'Empuje (Push)', durationSec: 3500, totalVolume: 4125, totalSets: 9, exercises: [{ name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', sets: [{ weight: 67.5, reps: 8 }, { weight: 67.5, reps: 8 }, { weight: 67.5, reps: 7 }] }, { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 24, reps: 9 }, { weight: 24, reps: 9 }, { weight: 24, reps: 8 }] }] },
+              { id: 'demo_3', date: new Date(now - 26 * dMs).toISOString(), splitName: 'PPL', dayName: 'Empuje (Push)', durationSec: 3500, totalVolume: 4125, totalSets: 6, exercises: [{ name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', sets: [{ weight: 67.5, reps: 8 }, { weight: 67.5, reps: 8 }, { weight: 67.5, reps: 7 }] }, { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 24, reps: 9 }, { weight: 24, reps: 9 }, { weight: 24, reps: 8 }] }] },
               { id: 'demo_4', date: new Date(now - 22 * dMs).toISOString(), splitName: 'PPL', dayName: 'Pierna (Legs)', durationSec: 4000, totalVolume: 5620, totalSets: 9, exercises: [{ name: 'Sentadilla Libre o Hack Squat', muscle: 'Pierna', sets: [{ weight: 85, reps: 8 }, { weight: 85, reps: 8 }, { weight: 85, reps: 8 }] }, { name: 'Extensiones de Cuádriceps en Máquina', muscle: 'Pierna', sets: [{ weight: 50, reps: 14 }, { weight: 50, reps: 13 }, { weight: 50, reps: 13 }] }, { name: 'Curl Femoral Tumbado o Sentado', muscle: 'Pierna', sets: [{ weight: 42.5, reps: 12 }, { weight: 42.5, reps: 12 }, { weight: 42.5, reps: 11 }] }] },
-              { id: 'demo_5', date: new Date(now - 12 * dMs).toISOString(), splitName: 'PPL', dayName: 'Empuje (Push)', durationSec: 3600, totalVolume: 4460, totalSets: 9, exercises: [{ name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', sets: [{ weight: 70, reps: 8 }, { weight: 70, reps: 8 }, { weight: 72.5, reps: 6 }] }, { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 26, reps: 9 }, { weight: 26, reps: 9 }, { weight: 26, reps: 8 }] }] },
-              { id: 'demo_6', date: new Date(now - 2 * dMs).toISOString(), splitName: 'PPL', dayName: 'Empuje (Push)', durationSec: 3720, totalVolume: 4845, totalSets: 9, exercises: [{ name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', sets: [{ weight: 72.5, reps: 8 }, { weight: 75, reps: 7 }, { weight: 75, reps: 6 }] }, { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 28, reps: 9 }, { weight: 28, reps: 8 }, { weight: 28, reps: 8 }] }] }
+              { id: 'demo_5', date: new Date(now - 12 * dMs).toISOString(), splitName: 'PPL', dayName: 'Empuje (Push)', durationSec: 3600, totalVolume: 4460, totalSets: 6, exercises: [{ name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', sets: [{ weight: 70, reps: 8 }, { weight: 70, reps: 8 }, { weight: 72.5, reps: 6 }] }, { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 26, reps: 9 }, { weight: 26, reps: 9 }, { weight: 26, reps: 8 }] }] },
+              { id: 'demo_6', date: new Date(now - 2 * dMs).toISOString(), splitName: 'PPL', dayName: 'Empuje (Push)', durationSec: 3720, totalVolume: 4845, totalSets: 6, exercises: [{ name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', sets: [{ weight: 72.5, reps: 8 }, { weight: 75, reps: 7 }, { weight: 75, reps: 6 }] }, { name: 'Press Inclinado con Mancuernas', muscle: 'Pecho', sets: [{ weight: 28, reps: 9 }, { weight: 28, reps: 8 }, { weight: 28, reps: 8 }] }] }
             ];
             const existing = new Set(state.history.map(h => h.id));
             const toAdd = demos.filter(d => !existing.has(d.id)).reverse();
@@ -2953,7 +3211,13 @@
           }
 
           case 'export-json': {
-            const payload = JSON.stringify({ app: 'GymTrack Pro', exportedAt: new Date().toISOString(), routines: state.routines, history: state.history, lastRecords: state.lastRecords }, null, 2);
+            const payload = JSON.stringify({
+              app: 'GymTrack Pro',
+              exportedAt: new Date().toISOString(),
+              routines: state.routines,
+              history: state.history,
+              lastRecords: state.lastRecords
+            }, null, 2);
             const blob = new Blob([payload], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2973,9 +3237,9 @@
                 <h3 class="text-lg font-extrabold text-white">Importar Respaldo JSON</h3>
                 <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-cardSub text-zinc-300 flex items-center justify-center">✕</button>
               </div>
-              <p class="text-xs text-zinc-400 mb-3">Busca un archivo en los Archivos de tu iPhone o pega el contenido JSON:</p>
+              <p class="text-xs text-zinc-400 mb-3">Selecciona un archivo JSON o pega aquí el contenido de tu respaldo:</p>
               <label class="w-full py-3 px-4 mb-3 rounded-xl bg-iosBlue/15 border border-iosBlue/40 text-xs font-extrabold text-iosBlue flex items-center justify-center gap-2 cursor-pointer btn-tactile">
-                <span>📂 Buscar en Archivos del iPhone</span>
+                <span>📂 Seleccionar archivo JSON</span>
                 <input id="inp-import-json-file" type="file" accept=".json,application/json,text/plain,*/*" class="hidden">
               </label>
               <div id="import-json-filename" class="text-[11px] text-neon font-mono mb-2 hidden truncate"></div>
@@ -3003,104 +3267,14 @@
             try {
               const rawInput = document.getElementById('inp-import-json').value || '';
               const parsed = parseJsonFlexible(rawInput);
-
-              let importedSomething = false;
-              let importedRoutines = false;
-
-              if (Array.isArray(parsed)) {
-                const cleanRoutinesFromArr = sanitizeRoutines(parsed);
-                if (cleanRoutinesFromArr) {
-                  state.routines = JSON.parse(JSON.stringify(cleanRoutinesFromArr));
-                  importedSomething = true;
-                  importedRoutines = true;
-                } else {
-                  const normalizedArr = parsed.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
-                  if (normalizedArr.length === 0) {
-                    throw new Error('El array JSON no contiene rutinas ni sesiones válidas.');
-                  }
-                  state.history = normalizedArr;
-                  importedSomething = true;
-                }
-              } else if (parsed && typeof parsed === 'object') {
-                const source = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
-                  ? parsed.data
-                  : parsed;
-
-                const routinesCandidate = source.routines ?? source.rutinas ?? source.workoutPlan ?? source.plan ?? source.splits;
-                if (routinesCandidate && typeof routinesCandidate === 'object') {
-                  const cleanRoutines = sanitizeRoutines(routinesCandidate);
-                  if (!cleanRoutines) {
-                    throw new Error('El bloque de rutinas no tiene días o ejercicios válidos.');
-                  }
-                  state.routines = JSON.parse(JSON.stringify(cleanRoutines));
-                  importedSomething = true;
-                  importedRoutines = true;
-                } else if (source.ppl || source.ul || Array.isArray(source.days)) {
-                  const cleanRoutines = sanitizeRoutines(source);
-                  if (!cleanRoutines) {
-                    throw new Error('No se pudieron leer las rutinas PPL / Upper-Lower.');
-                  }
-                  state.routines = JSON.parse(JSON.stringify(cleanRoutines));
-                  importedSomething = true;
-                  importedRoutines = true;
-                }
-
-                const historyCandidate = Array.isArray(source.history)
-                  ? source.history
-                  : (Array.isArray(source.historial) ? source.historial : (Array.isArray(source.sessions) ? source.sessions : null));
-                if (Array.isArray(historyCandidate)) {
-                  state.history = historyCandidate.map((item, i) => normalizeHistoryEntry(item, i)).filter(Boolean);
-                  importedSomething = true;
-                }
-
-                if (source.lastRecords && typeof source.lastRecords === 'object' && !Array.isArray(source.lastRecords)) {
-                  const cleanRecords = {};
-                  Object.keys(source.lastRecords).forEach(exName => {
-                    const rec = source.lastRecords[exName];
-                    if (rec && typeof rec === 'object') {
-                      cleanRecords[exName] = {
-                        weight: Math.max(0, parseDecimalInput(rec.weight ?? rec.kg ?? 0)),
-                        reps: Math.max(0, parseInt(rec.reps ?? rec.repetitions ?? 0, 10) || 0)
-                      };
-                    }
-                  });
-                  state.lastRecords = cleanRecords;
-                  importedSomething = true;
-                } else if (Array.isArray(historyCandidate)) {
-                  rebuildLastRecordsFromHistory();
-                }
-
-                if (!importedSomething) {
-                  throw new Error('No se encontraron rutinas ("routines") ni historial ("history") en el JSON.');
-                }
-              } else {
-                throw new Error('El contenido debe ser un objeto o lista JSON.');
-              }
-
-              if (importedRoutines) {
-                state.activeSplitId = state.routines.ppl ? 'ppl' : (Object.keys(state.routines)[0] || 'ppl');
-                const validDays = state.routines[state.activeSplitId].days;
-                state.activeDayId = validDays[0].id;
-                state.routineEditDayIdx = 0;
-              } else {
-                if (!state.routines[state.activeSplitId]) {
-                  state.activeSplitId = Object.keys(state.routines)[0] || 'ppl';
-                }
-                const validDays = state.routines[state.activeSplitId].days;
-                if (!validDays.some(d => d.id === state.activeDayId)) {
-                  state.activeDayId = validDays[0].id;
-                }
-                state.routineEditDayIdx = 0;
-              }
-
-              // Forzar reconstrucción limpia del entrenamiento activo y persistencia inmediata
-              state.activeSession = null;
-              safeStore.set(STORAGE_KEYS.ROUTINES, JSON.stringify(state.routines));
-              buildSessionFromActiveDay(false);
+              const res = applyImportedDataToState(parsed);
               saveState();
               closeModal();
-              switchTab('workout');
-              showToast(importedRoutines ? 'Rutinas y entrenamientos actualizados' : 'Datos restaurados');
+              renderCurrentTab();
+              const parts = [];
+              if (res.importedRoutines) parts.push('rutinas y ejercicios');
+              if (res.importedHistory) parts.push(`${state.history.length} sesiones`);
+              showToast(`Importado: ${parts.join(' + ') || 'datos actualizados'}`);
             } catch (err) {
               state.routines = snapshot.routines;
               state.history = snapshot.history;
@@ -3206,12 +3380,15 @@
         }
       });
 
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) {
+          syncTimerWithClock();
+          updateTimerUI();
+          updateLiveMetrics();
+        }
+      });
+
       function init() {
-        try {
-          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-            screen.orientation.lock('portrait').catch(() => {});
-          }
-        } catch (e) {}
         loadState();
         setupDynamicPWA();
         startSessionClock();
