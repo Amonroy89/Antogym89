@@ -146,28 +146,21 @@
 </head>
 <body class="bg-oled text-zinc-100 font-sans">
 
-  <!-- CABECERA FIJA SUPERIOR -->
+  <!-- CABECERA FIJA SUPERIOR (SIN TIEMPO) -->
   <header class="sticky top-5 z-30 bg-oled border-b border-borderSubtle pt-safe px-3 pb-2.5">
-    <div class="max-w-[390px] mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
+    <div class="max-w-[390px] mx-auto flex items-center justify-center">
+      <div class="flex items-center justify-center gap-2.5 min-w-0 max-w-full">
         <div class="w-9 h-9 rounded-xl bg-neon/15 border border-neon/40 flex items-center justify-center text-neon shrink-0">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6.5 4v16"/><path d="M17.5 4v16"/><path d="M12 6.5v11"/>
           </svg>
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 min-w-0">
+        <div class="min-w-0 text-center">
+          <div class="flex items-center justify-center gap-1.5 min-w-0">
             <h1 class="text-base font-extrabold tracking-tight text-white leading-none shrink-0">GymTrack <span class="text-neon">Pro</span></h1>
             <span id="session-live-badge" class="hidden text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-neon/20 border border-neon/40 text-neon shrink-0">En curso</span>
           </div>
           <p id="header-subtitle" class="text-[11px] text-zinc-400 mt-1 font-medium truncate">Modo Gimnasio OLED</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <div class="bg-card border border-borderSubtle rounded-xl px-2.5 py-1.5 text-right">
-          <div class="text-[9px] uppercase tracking-wider text-zinc-400 font-bold">Tiempo</div>
-          <div id="live-duration" class="text-xs font-mono font-extrabold text-white">00:00</div>
         </div>
       </div>
     </div>
@@ -273,12 +266,13 @@
       };
 
       const STORAGE_KEYS = {
-        ROUTINES: 'gymtrack_pro_routines_v6',
-        ACTIVE_SELECTION: 'gymtrack_pro_selection_v6',
-        ACTIVE_SESSION: 'gymtrack_pro_session_v6',
-        HISTORY: 'gymtrack_pro_history_v6',
-        LAST_RECORDS: 'gymtrack_pro_records_v6',
-        SETTINGS: 'gymtrack_pro_settings_v6'
+        ROUTINES: 'gymtrack_pro_routines_v7',
+        ACTIVE_SELECTION: 'gymtrack_pro_selection_v7',
+        ACTIVE_SESSION: 'gymtrack_pro_session_v7',
+        HISTORY: 'gymtrack_pro_history_v7',
+        LAST_RECORDS: 'gymtrack_pro_records_v7',
+        UPGRADE_REMINDERS: 'gymtrack_pro_upgrades_v7',
+        SETTINGS: 'gymtrack_pro_settings_v7'
       };
 
       const MUSCLE_FILTER_GROUPS = ['Todos', 'Pecho', 'Espalda', 'Pierna', 'Hombro', 'Bíceps', 'Tríceps'];
@@ -334,7 +328,7 @@
         ppl: {
           id: 'ppl',
           name: 'PPL (Push / Pull / Legs)',
-          description: 'Empuje, Tirón y Pierna. Ideal para frecuencia 3 o 6 días semanales.',
+          description: 'Empuje, Tirón y Pierna (3 días).',
           days: [
             {
               id: 'ppl_push',
@@ -361,18 +355,6 @@
               ]
             },
             {
-              id: 'ppl_pull_neutro',
-              name: 'Tirón (Pull) · Agarre Neutro',
-              focus: 'Espalda, Deltoides Posterior y Bíceps',
-              exercises: [
-                { id: 'ex_6n', name: 'Jalón al Pecho en Polea (Agarre Neutro)', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: 'Llevar codos hacia la cadera.' },
-                { id: 'ex_7n', name: 'Remo con Barra o Pecho Apoyado', muscle: 'Espalda', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 55, defaultReps: 9, notes: 'Apretar escápulas 1s arriba.' },
-                { id: 'ex_8n', name: 'Remo Gironda en Polea Baja', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 50, defaultReps: 12, notes: 'Estirar dorsal en cada rep.' },
-                { id: 'ex_9n', name: 'Face Pull / Pájaros en Máquina', muscle: 'Hombro', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 20, defaultReps: 15, notes: 'Rotación externa al final.' },
-                { id: 'ex_10n', name: 'Curl de Bíceps con Barra Z', muscle: 'Bíceps', targetSets: 3, repRange: '8-12', restSec: 75, defaultWeight: 30, defaultReps: 10, notes: 'Excéntrica controlada de 2-3s.' }
-              ]
-            },
-            {
               id: 'ppl_legs',
               name: 'Pierna (Legs)',
               focus: 'Cuádriceps, Femoral, Glúteo y Gemelo',
@@ -389,54 +371,36 @@
         ul: {
           id: 'ul',
           name: 'Upper / Lower (U/L)',
-          description: 'Torso y Pierna (4 días). Equilibrio óptimo entre fuerza e hipertrofia.',
+          description: 'Torso y Pierna unificados (2 días).',
           days: [
             {
-              id: 'ul_upper_a',
-              name: 'Torso A (Fuerza)',
-              focus: 'Básicos pesados de tren superior',
+              id: 'ul_upper',
+              name: 'Torso (Upper)',
+              focus: 'Pecho, Espalda, Hombro, Bíceps y Tríceps',
               exercises: [
-                { id: 'ex_16', name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', targetSets: 4, repRange: '5-7', restSec: 180, defaultWeight: 75, defaultReps: 6, notes: 'Serie pesada de fuerza.' },
-                { id: 'ex_17', name: 'Remo Pendlay o Remo con Barra', muscle: 'Espalda', targetSets: 4, repRange: '6-8', restSec: 150, defaultWeight: 65, defaultReps: 7, notes: 'Tirón explosivo.' },
-                { id: 'ex_18', name: 'Press Militar con Mancuernas Sentado', muscle: 'Hombro', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 22, defaultReps: 9, notes: 'Codos ligeramente adelantados.' },
-                { id: 'ex_19', name: 'Dominadas Lastradas o Jalón Prono', muscle: 'Espalda', targetSets: 3, repRange: '6-10', restSec: 120, defaultWeight: 65, defaultReps: 8, notes: 'Rango completo.' },
-                { id: 'ex_20', name: 'Press Francés con Barra Z', muscle: 'Tríceps', targetSets: 3, repRange: '8-12', restSec: 90, defaultWeight: 28, defaultReps: 10, notes: 'Énfasis en cabeza larga.' }
-              ]
-            },
-            {
-              id: 'ul_lower_a',
-              name: 'Pierna A (Fuerza)',
-              focus: 'Dominante de rodilla y cadena posterior',
-              exercises: [
-                { id: 'ex_21', name: 'Sentadilla Trasera con Barra', muscle: 'Pierna', targetSets: 4, repRange: '5-7', restSec: 180, defaultWeight: 100, defaultReps: 6, notes: 'Respiración diafragmática.' },
-                { id: 'ex_22', name: 'Peso Muerto Rumano (RDL)', muscle: 'Pierna', targetSets: 3, repRange: '6-8', restSec: 150, defaultWeight: 90, defaultReps: 8, notes: 'Control excéntrico.' },
-                { id: 'ex_23', name: 'Prensa de Piernas 45°', muscle: 'Pierna', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 160, defaultReps: 10, notes: 'Pies en zona media-baja.' },
-                { id: 'ex_24', name: 'Curl Femoral Tumbado o Sentado', muscle: 'Pierna', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 50, defaultReps: 11, notes: 'Sin levantar cadera.' },
-                { id: 'ex_25', name: 'Elevación de Talones de Pie (Gemelo)', muscle: 'Pierna', targetSets: 4, repRange: '10-12', restSec: 60, defaultWeight: 80, defaultReps: 12, notes: 'Extensión completa.' }
-              ]
-            },
-            {
-              id: 'ul_upper_b',
-              name: 'Torso B (Hipertrofia)',
-              focus: 'Volumen metabólico y ángulos de aislamiento',
-              exercises: [
+                { id: 'ex_16', name: 'Press de Banca Plano (Barra)', muscle: 'Pecho', targetSets: 4, repRange: '5-8', restSec: 180, defaultWeight: 75, defaultReps: 6, notes: 'Serie principal de empuje horizontal.' },
+                { id: 'ex_17', name: 'Remo Pendlay o Remo con Barra', muscle: 'Espalda', targetSets: 4, repRange: '6-8', restSec: 150, defaultWeight: 65, defaultReps: 7, notes: 'Tirón horizontal explosivo.' },
                 { id: 'ex_26', name: 'Press Inclinado en Multipower', muscle: 'Pecho', targetSets: 3, repRange: '8-12', restSec: 120, defaultWeight: 60, defaultReps: 10, notes: 'Bajar hasta clavícula.' },
-                { id: 'ex_27', name: 'Jalón Unilateral en Polea', muscle: 'Espalda', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 32, defaultReps: 11, notes: 'Alinear cable con el brazo.' },
-                { id: 'ex_28', name: 'Cruces en Polea Alta (Aperturas)', muscle: 'Pecho', targetSets: 3, repRange: '12-15', restSec: 75, defaultWeight: 18, defaultReps: 14, notes: 'Juntar manos al frente.' },
-                { id: 'ex_29', name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', targetSets: 4, repRange: '12-15', restSec: 60, defaultWeight: 10, defaultReps: 15, notes: 'Tensión constante.' },
+                { id: 'ex_19', name: 'Dominadas Lastradas o Jalón Prono', muscle: 'Espalda', targetSets: 3, repRange: '6-10', restSec: 120, defaultWeight: 65, defaultReps: 8, notes: 'Tirón vertical rango completo.' },
+                { id: 'ex_18', name: 'Press Militar con Mancuernas Sentado', muscle: 'Hombro', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 22, defaultReps: 9, notes: 'Codos ligeramente adelantados.' },
+                { id: 'ex_29', name: 'Elevaciones Laterales en Polea', muscle: 'Hombro', targetSets: 3, repRange: '12-15', restSec: 60, defaultWeight: 10, defaultReps: 15, notes: 'Tensión constante.' },
+                { id: 'ex_20', name: 'Press Francés con Barra Z', muscle: 'Tríceps', targetSets: 3, repRange: '8-12', restSec: 90, defaultWeight: 28, defaultReps: 10, notes: 'Énfasis en cabeza larga.' },
                 { id: 'ex_30', name: 'Curl Predicador en Máquina o Banco', muscle: 'Bíceps', targetSets: 3, repRange: '10-14', restSec: 75, defaultWeight: 25, defaultReps: 12, notes: 'No bloquear codos.' }
               ]
             },
             {
-              id: 'ul_lower_b',
-              name: 'Pierna B (Hipertrofia)',
-              focus: 'Aislamiento de cuádriceps e isquiosurales',
+              id: 'ul_lower',
+              name: 'Pierna (Lower)',
+              focus: 'Cuádriceps, Femoral, Glúteo y Gemelo',
               exercises: [
-                { id: 'ex_31', name: 'Sentadilla Hack o Jaca en Máquina', muscle: 'Pierna', targetSets: 3, repRange: '8-12', restSec: 120, defaultWeight: 85, defaultReps: 10, notes: 'Máxima flexión de rodilla.' },
-                { id: 'ex_32', name: 'Extensiones de Cuádriceps en Máquina', muscle: 'Pierna', targetSets: 4, repRange: '12-15', restSec: 90, defaultWeight: 55, defaultReps: 14, notes: 'Pausa 1s arriba.' },
-                { id: 'ex_33', name: 'Curl Femoral Tumbado o Sentado', muscle: 'Pierna', targetSets: 4, repRange: '10-14', restSec: 90, defaultWeight: 45, defaultReps: 12, notes: 'Contracción máxima.' },
+                { id: 'ex_21', name: 'Sentadilla Trasera con Barra', muscle: 'Pierna', targetSets: 4, repRange: '5-8', restSec: 180, defaultWeight: 100, defaultReps: 6, notes: 'Respiración diafragmática.' },
+                { id: 'ex_22', name: 'Peso Muerto Rumano (RDL)', muscle: 'Pierna', targetSets: 3, repRange: '6-8', restSec: 150, defaultWeight: 90, defaultReps: 8, notes: 'Control excéntrico.' },
+                { id: 'ex_23', name: 'Prensa de Piernas 45°', muscle: 'Pierna', targetSets: 3, repRange: '8-10', restSec: 120, defaultWeight: 160, defaultReps: 10, notes: 'Pies en zona media-baja.' },
+                { id: 'ex_32', name: 'Extensiones de Cuádriceps en Máquina', muscle: 'Pierna', targetSets: 3, repRange: '12-15', restSec: 90, defaultWeight: 55, defaultReps: 14, notes: 'Pausa 1s arriba.' },
+                { id: 'ex_24', name: 'Curl Femoral Tumbado o Sentado', muscle: 'Pierna', targetSets: 3, repRange: '10-14', restSec: 90, defaultWeight: 50, defaultReps: 11, notes: 'Sin levantar cadera.' },
                 { id: 'ex_34', name: 'Zancadas Búlgaras con Mancuernas', muscle: 'Pierna', targetSets: 3, repRange: '10-12', restSec: 90, defaultWeight: 18, defaultReps: 10, notes: 'Torso ligeramente inclinado.' },
-                { id: 'ex_35', name: 'Elevación de Talones Sentado', muscle: 'Pierna', targetSets: 4, repRange: '12-15', restSec: 60, defaultWeight: 40, defaultReps: 15, notes: 'Enfoque en sóleo.' }
+                { id: 'ex_25', name: 'Elevación de Talones de Pie (Gemelo)', muscle: 'Pierna', targetSets: 4, repRange: '10-12', restSec: 60, defaultWeight: 80, defaultReps: 12, notes: 'Extensión completa.' },
+                { id: 'ex_35', name: 'Elevación de Talones Sentado', muscle: 'Pierna', targetSets: 3, repRange: '12-15', restSec: 60, defaultWeight: 40, defaultReps: 15, notes: 'Enfoque en sóleo.' }
               ]
             }
           ]
@@ -511,6 +475,7 @@
         activeSession: null,
         history: JSON.parse(JSON.stringify(DEFAULT_HISTORY)),
         lastRecords: JSON.parse(JSON.stringify(DEFAULT_LAST_RECORDS)),
+        upgradeReminders: {},
         progressFilter: {
           muscle: 'Todos',
           search: '',
@@ -533,8 +498,7 @@
           isRunning: false,
           isFinished: false,
           intervalId: null
-        },
-        sessionClockInterval: null
+        }
       };
 
       function parseDecimalInput(rawVal) {
@@ -592,6 +556,66 @@
         }));
       }
 
+      function mergeUpperLowerABDays(daysList) {
+        if (!Array.isArray(daysList) || daysList.length === 0) return daysList;
+        const hasUpperAB = daysList.some(d => /^ul_upper_[ab]$/i.test(String(d.id || '')) || /^torso\s*[ab]\b/i.test(String(d.name || '').trim()));
+        const hasLowerAB = daysList.some(d => /^ul_lower_[ab]$/i.test(String(d.id || '')) || /^pierna\s*[ab]\b/i.test(String(d.name || '').trim()));
+        if (!hasUpperAB && !hasLowerAB) return daysList;
+
+        const merged = [];
+        let upperTarget = null;
+        let lowerTarget = null;
+
+        const appendUniqueExercises = (target, list) => {
+          const seen = new Set(target.exercises.map(e => String(e.name || '').toLowerCase().trim()));
+          list.forEach((ex, i) => {
+            const k = String(ex.name || '').toLowerCase().trim();
+            if (!seen.has(k)) {
+              seen.add(k);
+              target.exercises.push({
+                ...ex,
+                id: `${target.id}_ex_${target.exercises.length + i + 1}`
+              });
+            }
+          });
+        };
+
+        daysList.forEach(d => {
+          const idStr = String(d.id || '').toLowerCase();
+          const nameStr = String(d.name || '').trim().toLowerCase();
+          const isUpper = /^ul_upper(_[ab])?$/.test(idStr) || /^torso(\s*[ab])?\b/.test(nameStr) || /^upper(\s*[ab])?\b/.test(nameStr);
+          const isLower = /^ul_lower(_[ab])?$/.test(idStr) || /^pierna(\s*[ab])?\b/.test(nameStr) || /^lower(\s*[ab])?\b/.test(nameStr);
+
+          if (isUpper) {
+            if (!upperTarget) {
+              upperTarget = {
+                id: 'ul_upper',
+                name: 'Torso (Upper)',
+                focus: 'Pecho, Espalda, Hombro, Bíceps y Tríceps',
+                exercises: []
+              };
+              merged.push(upperTarget);
+            }
+            appendUniqueExercises(upperTarget, d.exercises || []);
+          } else if (isLower) {
+            if (!lowerTarget) {
+              lowerTarget = {
+                id: 'ul_lower',
+                name: 'Pierna (Lower)',
+                focus: 'Cuádriceps, Femoral, Glúteo y Gemelo',
+                exercises: []
+              };
+              merged.push(lowerTarget);
+            }
+            appendUniqueExercises(lowerTarget, d.exercises || []);
+          } else {
+            merged.push(d);
+          }
+        });
+
+        return merged;
+      }
+
       function sanitizeRoutines(candidate) {
         if (!candidate || typeof candidate !== 'object') {
           return null;
@@ -608,10 +632,10 @@
             .trim();
           const exCount = Array.isArray(dayObj && dayObj.exercises) ? dayObj.exercises.length : 0;
           const firstEx = exCount > 0 && dayObj.exercises[0] ? String(dayObj.exercises[0].name || '').toLowerCase().trim() : '';
-          if (rawId && rawId === 'ppl_pull') {
-            return `${rawId}::${rawName}::${firstEx}`;
+          if (rawId) {
+            return `${rawId}::${rawName}`;
           }
-          return rawId ? `${rawId}::${rawName}` : `${rawName || `dia_${idx + 1}`}::${firstEx}`;
+          return `${rawName || `dia_${idx + 1}`}::${firstEx}`;
         };
 
         const normalizeExerciseItem = (ex, key, dIdx, exIdx) => {
@@ -657,7 +681,7 @@
           if (!Array.isArray(rawDays) || rawDays.length === 0) return [];
           const seenDayKeys = new Set();
           const seenIds = new Set();
-          return rawDays
+          const cleaned = rawDays
             .filter(d => d && (typeof d === 'object' || typeof d === 'string'))
             .map((d, dIdx) => {
               if (typeof d === 'string') {
@@ -703,6 +727,8 @@
               return true;
             })
             .map(({ _dedupKey, ...cleanDay }) => cleanDay);
+
+          return key === 'ul' ? mergeUpperLowerABDays(cleaned) : cleaned;
         };
 
         if (Array.isArray(candidate) && candidate.length > 0) {
@@ -835,6 +861,7 @@
             return {
               name,
               muscle: normalizeMuscleLabel(ex.muscle, name),
+              observations: String(ex.observations ?? ex.notes ?? ex.observaciones ?? '').trim(),
               sets
             };
           })
@@ -901,7 +928,8 @@
             restSec: Math.max(15, parseInt(ex.restSec, 10) || 90),
             defaultWeight: weightVal,
             defaultReps: repsVal,
-            notes: String(ex.notes || '')
+            notes: String(ex.notes || ''),
+            observations: String(ex.observations || '')
           };
         });
 
@@ -974,6 +1002,14 @@
             state.lastRecords = JSON.parse(JSON.stringify(DEFAULT_LAST_RECORDS));
           }
 
+          const rawUpgrades = safeStore.get(STORAGE_KEYS.UPGRADE_REMINDERS);
+          const parsedUpgrades = rawUpgrades ? parseJsonFlexible(rawUpgrades) : null;
+          if (parsedUpgrades && typeof parsedUpgrades === 'object' && !Array.isArray(parsedUpgrades)) {
+            state.upgradeReminders = parsedUpgrades;
+          } else {
+            state.upgradeReminders = {};
+          }
+
           const rawSession = safeStore.get(STORAGE_KEYS.ACTIVE_SESSION);
           const parsedSession = rawSession ? parseJsonFlexible(rawSession) : null;
           if (
@@ -991,7 +1027,7 @@
             });
             state.activeSession = parsedSession;
           } else {
-            buildSessionFromActiveDay(false);
+            buildSessionFromActiveDay();
           }
         } catch (err) {
           state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
@@ -999,7 +1035,8 @@
           state.activeDayId = state.routines.ppl.days[0].id;
           state.history = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
           state.lastRecords = JSON.parse(JSON.stringify(DEFAULT_LAST_RECORDS));
-          buildSessionFromActiveDay(false);
+          state.upgradeReminders = {};
+          buildSessionFromActiveDay();
         }
       }
 
@@ -1015,6 +1052,7 @@
             defaultRest: state.timer.defaultDuration
           }));
           safeStore.set(STORAGE_KEYS.LAST_RECORDS, JSON.stringify(state.lastRecords));
+          safeStore.set(STORAGE_KEYS.UPGRADE_REMINDERS, JSON.stringify(state.upgradeReminders));
           safeStore.set(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
           if (state.activeSession) {
             safeStore.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.activeSession));
@@ -1026,6 +1064,7 @@
         if (!session || !Array.isArray(session.exercises)) return false;
         return session.exercises.some(ex => {
           if (!ex || !Array.isArray(ex.sets)) return false;
+          if (String(ex.observations || '').trim().length > 0) return true;
           return ex.sets.some(s => {
             if (s.completed) return true;
             const w = parseDecimalInput(s.weight);
@@ -1035,17 +1074,13 @@
         });
       }
 
-      function buildSessionFromActiveDay(preserveClock = false) {
+      function buildSessionFromActiveDay() {
         const split = state.routines[state.activeSplitId] || state.routines.ppl;
         let day = split.days.find(d => d.id === state.activeDayId);
         if (!day) {
           day = split.days[0];
           state.activeDayId = day.id;
         }
-
-        const prevStartedAt = preserveClock && state.activeSession && typeof state.activeSession.startedAt === 'number'
-          ? state.activeSession.startedAt
-          : Date.now();
 
         let dayExercises = Array.isArray(day.exercises) && day.exercises.length > 0
           ? day.exercises
@@ -1057,7 +1092,7 @@
           splitName: split.name,
           dayId: day.id,
           dayName: day.name,
-          startedAt: prevStartedAt,
+          startedAt: Date.now(),
           modifiedFromTemplate: false,
           exercises: dayExercises.map(ex => {
             const lastRec = state.lastRecords[ex.name];
@@ -1083,6 +1118,7 @@
               repRange: ex.repRange || '8-12',
               restSec: ex.restSec || 90,
               notes: ex.notes || '',
+              observations: ex.observations || '',
               sets: sets
             };
           })
@@ -1147,6 +1183,17 @@
             rebuildLastRecordsFromHistory();
           }
 
+          if (source.upgradeReminders && typeof source.upgradeReminders === 'object' && !Array.isArray(source.upgradeReminders)) {
+            const cleanUpgrades = {};
+            Object.keys(source.upgradeReminders).forEach(k => {
+              if (source.upgradeReminders[k]) {
+                cleanUpgrades[k] = true;
+              }
+            });
+            state.upgradeReminders = cleanUpgrades;
+            importedSomething = true;
+          }
+
           if (!importedSomething) {
             const directRoutines = sanitizeRoutines(source);
             if (directRoutines) {
@@ -1186,7 +1233,7 @@
         state.progressFilter.selectedPointIdx = null;
 
         state.activeSession = null;
-        buildSessionFromActiveDay(false);
+        buildSessionFromActiveDay();
 
         return { importedRoutines, importedHistory, importedRecords };
       }
@@ -1393,12 +1440,6 @@
         progressEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
       }
 
-      function startSessionClock() {
-        if (state.sessionClockInterval) clearInterval(state.sessionClockInterval);
-        updateLiveMetrics();
-        state.sessionClockInterval = setInterval(updateLiveMetrics, 1000);
-      }
-
       function calculateTotalVolume() {
         if (!state.activeSession) return 0;
         let total = 0;
@@ -1412,15 +1453,7 @@
         return Math.round(total * 10) / 10;
       }
 
-      function updateLiveMetrics() {
-        const durEl = document.getElementById('live-duration');
-        if (durEl && state.activeSession) {
-          const elapsed = Math.max(0, Math.floor((Date.now() - state.activeSession.startedAt) / 1000));
-          const m = Math.floor(elapsed / 60);
-          const s = elapsed % 60;
-          durEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-
+      function updateSessionBadge() {
         const badgeEl = document.getElementById('session-live-badge');
         if (badgeEl) {
           const hasDone = Boolean(
@@ -1516,7 +1549,7 @@
           state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
         }
         if (!state.activeSession || !Array.isArray(state.activeSession.exercises) || state.activeSession.exercises.length === 0) {
-          buildSessionFromActiveDay(false);
+          buildSessionFromActiveDay();
         }
 
         if (state.currentTab === 'workout') {
@@ -1532,7 +1565,7 @@
           subtitle.textContent = `${state.history.length} sesiones guardadas`;
           container.innerHTML = renderHistoryView();
         }
-        updateLiveMetrics();
+        updateSessionBadge();
       }
 
       function renderWorkoutView() {
@@ -1588,18 +1621,22 @@
             ${session.exercises.map((ex, exIdx) => {
               const lastRec = state.lastRecords[ex.name];
               const lastText = lastRec ? `Últ: ${lastRec.weight}kg × ${lastRec.reps}` : `Obj: ${ex.repRange} reps`;
+              const needsWeightUp = Boolean(state.upgradeReminders && state.upgradeReminders[ex.name]);
               return `
-                <div class="bg-card border border-borderSubtle rounded-2xl overflow-hidden">
+                <div class="bg-card border ${needsWeightUp ? 'border-amberAlert/70' : 'border-borderSubtle'} rounded-2xl overflow-hidden">
                   <div class="p-3 border-b border-borderSubtle bg-cardSub/50">
                     <div class="flex items-start justify-between gap-1.5">
                       <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
                           <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-oled border border-borderSubtle text-zinc-300">${escapeAttr(ex.muscle || 'General')}</span>
                           <span class="text-[11px] text-zinc-400">Desc: ${ex.restSec}s</span>
                         </div>
                         <h3 class="text-sm font-extrabold text-white leading-snug mt-1">${escapeAttr(ex.name)}</h3>
-                        <div class="mt-1">
+                        <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
                           <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-oled border border-borderSubtle text-neon font-bold">${lastText}</span>
+                          <button type="button" data-action="toggle-upgrade-reminder" data-ex-name="${escapeAttr(ex.name)}" class="text-[11px] px-2 py-0.5 rounded-md border font-bold flex items-center gap-1 btn-tactile ${needsWeightUp ? 'bg-amberAlert text-black border-amberAlert shadow-sm shadow-amberAlert/30' : 'bg-oled border-borderSubtle text-zinc-400 hover:text-amberAlert'}" title="Marcar para subir peso en la próxima sesión">
+                            <span class="pointer-events-none">↑ ${needsWeightUp ? 'Subir peso próxima' : 'Subir peso'}</span>
+                          </button>
                         </div>
                       </div>
                       <div class="flex items-center gap-1 shrink-0">
@@ -1615,6 +1652,10 @@
                       </div>
                     </div>
                     ${ex.notes ? `<p class="text-[11px] text-zinc-400 italic mt-2 pt-2 border-t border-borderSubtle/50">💡 ${escapeAttr(ex.notes)}</p>` : ''}
+                  </div>
+
+                  <div class="px-3 py-2 border-b border-borderSubtle/60 bg-oled/60">
+                    <input type="text" data-input="exercise-observation" data-ex-idx="${exIdx}" value="${escapeAttr(ex.observations || '')}" placeholder="📝 Observaciones de este ejercicio..." class="w-full bg-oled border border-borderSubtle rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:border-neon focus:outline-none">
                   </div>
 
                   <div class="divide-y divide-borderSubtle/60">
@@ -1663,7 +1704,7 @@
             }).join('')}
           </div>
 
-          <div class="mt-6 space-y-3">
+          <div class="mt-4 space-y-3">
             <button type="button" data-action="open-picker" data-target="session" class="w-full py-3.5 rounded-2xl bg-card border border-dashed border-zinc-600 text-zinc-100 text-sm font-bold flex items-center justify-center gap-2 btn-tactile">
               <span class="text-neon text-lg leading-none pointer-events-none">+</span> Añadir ejercicio extra hoy
             </button>
@@ -2077,7 +2118,6 @@
               ${state.history.map((item, idx) => {
                 const dateObj = new Date(item.date);
                 const dateStr = dateObj.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-                const durMin = Math.round((item.durationSec || 0) / 60);
                 const calcVol = computeSessionVolumeFromExercises(item.exercises);
                 const calcSets = computeSessionSetsCount(item.exercises);
 
@@ -2090,18 +2130,21 @@
                       </div>
                       <div class="text-right">
                         <div class="text-xs font-mono font-bold text-white">${calcVol.toLocaleString('es-ES')} kg</div>
-                        <div class="text-[11px] text-zinc-400">${durMin} min • ${calcSets} series</div>
+                        <div class="text-[11px] text-zinc-400">${calcSets} series</div>
                       </div>
                     </div>
 
                     <div class="mt-2.5 space-y-1.5">
                       ${item.exercises.map(ex => `
-                        <button type="button" data-action="view-ex-chart" data-ex-name="${escapeAttr(ex.name)}" class="w-full flex items-baseline justify-between text-xs gap-2 text-left py-0.5 btn-tactile">
-                          <span class="text-zinc-200 font-medium truncate underline decoration-zinc-700 pointer-events-none">${escapeAttr(ex.name)}</span>
-                          <span class="font-mono text-[11px] text-zinc-400 shrink-0 pointer-events-none">
-                            ${ex.sets.map(s => `${s.weight}×${s.reps}`).join(', ')}
-                          </span>
-                        </button>
+                        <div class="py-0.5">
+                          <button type="button" data-action="view-ex-chart" data-ex-name="${escapeAttr(ex.name)}" class="w-full flex items-baseline justify-between text-xs gap-2 text-left btn-tactile">
+                            <span class="text-zinc-200 font-medium truncate underline decoration-zinc-700 pointer-events-none">${escapeAttr(ex.name)}</span>
+                            <span class="font-mono text-[11px] text-zinc-400 shrink-0 pointer-events-none">
+                              ${ex.sets.map(s => `${s.weight}×${s.reps}`).join(', ')}
+                            </span>
+                          </button>
+                          ${ex.observations ? `<div class="text-[11px] text-zinc-400 mt-0.5 pl-2 border-l-2 border-neon/50">📝 ${escapeAttr(ex.observations)}</div>` : ''}
+                        </div>
                       `).join('')}
                     </div>
 
@@ -2144,7 +2187,7 @@
         state.routineEditDayIdx = 0;
         const days = state.routines[splitId].days;
         state.activeDayId = days && days.length > 0 ? days[0].id : '';
-        buildSessionFromActiveDay(false);
+        buildSessionFromActiveDay();
         renderCurrentTab();
       }
 
@@ -2155,7 +2198,7 @@
         state.activeDayId = found.id;
         const idx = split.days.findIndex(d => d.id === found.id);
         if (idx >= 0) state.routineEditDayIdx = idx;
-        buildSessionFromActiveDay(false);
+        buildSessionFromActiveDay();
         renderCurrentTab();
       }
 
@@ -2261,17 +2304,32 @@
             playBeep('finish');
             break;
 
+          case 'toggle-upgrade-reminder': {
+            const exName = btn.dataset.exName;
+            if (!exName) break;
+            if (state.upgradeReminders[exName]) {
+              delete state.upgradeReminders[exName];
+              showToast('Aviso de subida quitado');
+            } else {
+              state.upgradeReminders[exName] = true;
+              showToast('Marcado: subir peso la próxima');
+            }
+            saveState();
+            renderCurrentTab();
+            break;
+          }
+
           case 'request-select-split': {
             const splitId = btn.dataset.split;
             if (state.activeSplitId === splitId) {
-              buildSessionFromActiveDay(false);
+              buildSessionFromActiveDay();
               renderCurrentTab();
               break;
             }
             if (hasSessionProgressInCourse(state.activeSession)) {
               openModal(`
                 <h3 class="text-lg font-extrabold text-white mb-2">¿Cambiar de rutina?</h3>
-                <p class="text-xs text-zinc-400 mb-5">Tienes ajustes o series en la sesión actual y se reiniciará el reloj y el progreso en curso.</p>
+                <p class="text-xs text-zinc-400 mb-5">Tienes ajustes, observaciones o series en la sesión actual que se reiniciarán.</p>
                 <div class="grid grid-cols-2 gap-3">
                   <button type="button" data-action="close-modal" class="py-3.5 rounded-xl bg-cardSub text-zinc-200 text-xs font-bold btn-tactile">Cancelar</button>
                   <button type="button" data-action="confirm-select-split" data-split="${escapeAttr(splitId)}" class="py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Cambiar</button>
@@ -2293,14 +2351,14 @@
           case 'request-select-day': {
             const dayId = btn.dataset.dayId;
             if (state.activeDayId === dayId) {
-              buildSessionFromActiveDay(false);
+              buildSessionFromActiveDay();
               renderCurrentTab();
               break;
             }
             if (hasSessionProgressInCourse(state.activeSession)) {
               openModal(`
                 <h3 class="text-lg font-extrabold text-white mb-2">¿Cambiar de día?</h3>
-                <p class="text-xs text-zinc-400 mb-5">Tienes ajustes o series en la sesión actual y se reiniciará el reloj y el progreso en curso.</p>
+                <p class="text-xs text-zinc-400 mb-5">Tienes ajustes, observaciones o series en la sesión actual que se reiniciarán.</p>
                 <div class="grid grid-cols-2 gap-3">
                   <button type="button" data-action="close-modal" class="py-3.5 rounded-xl bg-cardSub text-zinc-200 text-xs font-bold btn-tactile">Cancelar</button>
                   <button type="button" data-action="confirm-select-day" data-day-id="${escapeAttr(dayId)}" class="py-3.5 rounded-xl bg-neon text-black text-xs font-extrabold btn-tactile">Cambiar</button>
@@ -2552,7 +2610,7 @@
           case 'confirm-reset-session':
             openModal(`
               <h3 class="text-lg font-extrabold text-white mb-2">¿Reiniciar sesión actual?</h3>
-              <p class="text-xs text-zinc-400 mb-5">Se desmarcarán todas las series completadas hoy y se reiniciará el cronómetro.</p>
+              <p class="text-xs text-zinc-400 mb-5">Se desmarcarán todas las series completadas hoy y se limpiarán las observaciones.</p>
               <div class="grid grid-cols-2 gap-3">
                 <button type="button" data-action="close-modal" class="py-3.5 rounded-xl bg-cardSub text-zinc-200 text-xs font-bold btn-tactile">Cancelar</button>
                 <button type="button" data-action="exec-reset-session" class="py-3.5 rounded-xl bg-red-600 text-white text-xs font-bold btn-tactile">Reiniciar</button>
@@ -2561,7 +2619,7 @@
             break;
 
           case 'exec-reset-session':
-            buildSessionFromActiveDay(false);
+            buildSessionFromActiveDay();
             skipRestTimer();
             closeModal();
             renderCurrentTab();
@@ -2594,6 +2652,7 @@
                 completedExercises.push({
                   name: ex.name,
                   muscle: normalizeMuscleLabel(ex.muscle, ex.name),
+                  observations: String(ex.observations || '').trim(),
                   sets: done.map(s => ({ weight: parseDecimalInput(s.weight), reps: parseInt(s.reps, 10) || 0 }))
                 });
 
@@ -2632,7 +2691,7 @@
             });
 
             skipRestTimer();
-            buildSessionFromActiveDay(false);
+            buildSessionFromActiveDay();
             saveState();
 
             openModal(`
@@ -2641,18 +2700,14 @@
                   <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
                 <h3 class="text-xl font-extrabold text-white">¡Entrenamiento Guardado!</h3>
-                <div class="grid grid-cols-3 gap-2 my-4">
-                  <div class="bg-oled border border-borderSubtle rounded-2xl p-2.5">
+                <div class="grid grid-cols-2 gap-2.5 my-4">
+                  <div class="bg-oled border border-borderSubtle rounded-2xl p-3">
                     <div class="text-[9px] uppercase text-zinc-500 font-bold">Volumen</div>
-                    <div class="text-sm font-mono font-extrabold text-neon mt-0.5">${vol.toLocaleString('es-ES')} kg</div>
+                    <div class="text-base font-mono font-extrabold text-neon mt-0.5">${vol.toLocaleString('es-ES')} kg</div>
                   </div>
-                  <div class="bg-oled border border-borderSubtle rounded-2xl p-2.5">
+                  <div class="bg-oled border border-borderSubtle rounded-2xl p-3">
                     <div class="text-[9px] uppercase text-zinc-500 font-bold">Series</div>
-                    <div class="text-sm font-mono font-extrabold text-white mt-0.5">${totalSetsDone}</div>
-                  </div>
-                  <div class="bg-oled border border-borderSubtle rounded-2xl p-2.5">
-                    <div class="text-[9px] uppercase text-zinc-500 font-bold">Duración</div>
-                    <div class="text-sm font-mono font-extrabold text-white mt-0.5">${Math.floor(elapsed / 60)} min</div>
+                    <div class="text-base font-mono font-extrabold text-white mt-0.5">${totalSetsDone}</div>
                   </div>
                 </div>
                 ${newPRs.length > 0 ? `
@@ -2683,7 +2738,7 @@
 
           case 'train-this-day':
             state.activeDayId = btn.dataset.dayId;
-            buildSessionFromActiveDay(false);
+            buildSessionFromActiveDay();
             switchTab('workout');
             showToast('Sesión cargada');
             break;
@@ -2814,7 +2869,7 @@
               state.routineEditDayIdx = 0;
               if (state.activeDayId === delId) {
                 state.activeDayId = split.days[0].id;
-                buildSessionFromActiveDay(false);
+                buildSessionFromActiveDay();
               }
               saveState();
               closeModal();
@@ -2894,7 +2949,7 @@
             ex.notes = (document.getElementById('inp-edit-ex-notes').value || '').trim();
             saveState();
             if (state.activeDayId === day.id) {
-              buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
+              buildSessionFromActiveDay();
             }
             closeModal();
             renderCurrentTab();
@@ -2914,7 +2969,7 @@
               day.exercises[target] = tmp;
               saveState();
               if (state.activeDayId === day.id) {
-                buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
+                buildSessionFromActiveDay();
               }
               renderCurrentTab();
             }
@@ -2932,7 +2987,7 @@
             day.exercises.splice(exIdx, 1);
             saveState();
             if (state.activeDayId === day.id) {
-              buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
+              buildSessionFromActiveDay();
             }
             renderCurrentTab();
             showToast('Ejercicio eliminado');
@@ -2953,7 +3008,7 @@
           case 'exec-restore-routines':
             state.routines = JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
             state.routineEditDayIdx = 0;
-            buildSessionFromActiveDay(false);
+            buildSessionFromActiveDay();
             saveState();
             closeModal();
             renderCurrentTab();
@@ -3003,6 +3058,7 @@
                 repRange,
                 restSec,
                 notes: '',
+                observations: '',
                 sets: [
                   { id: 's1_' + stamp, weight: w, reps: r, completed: false },
                   { id: 's2_' + stamp, weight: w, reps: r, completed: false },
@@ -3025,7 +3081,7 @@
                 notes: ''
               });
               if (state.activeDayId === day.id) {
-                buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
+                buildSessionFromActiveDay();
               }
             }
 
@@ -3105,13 +3161,13 @@
               for (let i = 0; i < setsCount; i++) {
                 setsArr.push({ id: 's_' + stamp + '_' + i, weight: 20, reps: 10, completed: false });
               }
-              state.activeSession.exercises.push({ id: 'ex_' + stamp, name, muscle, repRange, restSec, notes: '', sets: setsArr });
+              state.activeSession.exercises.push({ id: 'ex_' + stamp, name, muscle, repRange, restSec, notes: '', observations: '', sets: setsArr });
               persistSessionChangesToDayTemplate(state.activeSession);
             } else {
               const day = state.routines[state.activeSplitId].days[state.picker.dayIdx];
               day.exercises.push({ id: 'ex_' + stamp, name, muscle, targetSets: setsCount, repRange, restSec, defaultWeight: 20, defaultReps: 10, notes: '' });
               if (state.activeDayId === day.id) {
-                buildSessionFromActiveDay(!hasSessionProgressInCourse(state.activeSession));
+                buildSessionFromActiveDay();
               }
             }
             saveState();
@@ -3216,7 +3272,8 @@
               exportedAt: new Date().toISOString(),
               routines: state.routines,
               history: state.history,
-              lastRecords: state.lastRecords
+              lastRecords: state.lastRecords,
+              upgradeReminders: state.upgradeReminders
             }, null, 2);
             const blob = new Blob([payload], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -3254,6 +3311,7 @@
               routines: JSON.parse(JSON.stringify(state.routines)),
               history: JSON.parse(JSON.stringify(state.history)),
               lastRecords: JSON.parse(JSON.stringify(state.lastRecords)),
+              upgradeReminders: JSON.parse(JSON.stringify(state.upgradeReminders)),
               activeSplitId: state.activeSplitId,
               activeDayId: state.activeDayId,
               routineEditDayIdx: state.routineEditDayIdx,
@@ -3279,6 +3337,7 @@
               state.routines = snapshot.routines;
               state.history = snapshot.history;
               state.lastRecords = snapshot.lastRecords;
+              state.upgradeReminders = snapshot.upgradeReminders;
               state.activeSplitId = snapshot.activeSplitId;
               state.activeDayId = snapshot.activeDayId;
               state.routineEditDayIdx = snapshot.routineEditDayIdx;
@@ -3312,7 +3371,14 @@
           }
           persistSessionChangesToDayTemplate(state.activeSession);
           saveState();
-          updateLiveMetrics();
+        } else if (el.dataset.input === 'exercise-observation') {
+          const exIdx = parseInt(el.dataset.exIdx, 10);
+          const ex = state.activeSession && state.activeSession.exercises && state.activeSession.exercises[exIdx];
+          if (ex) {
+            ex.observations = el.value;
+            persistSessionChangesToDayTemplate(state.activeSession);
+            saveState();
+          }
         } else if (el.dataset.input === 'picker-search') {
           const val = el.value;
           state.picker.query = val;
@@ -3384,14 +3450,12 @@
         if (!document.hidden) {
           syncTimerWithClock();
           updateTimerUI();
-          updateLiveMetrics();
         }
       });
 
       function init() {
         loadState();
         setupDynamicPWA();
-        startSessionClock();
         updateTimerUI();
         renderCurrentTab();
       }
