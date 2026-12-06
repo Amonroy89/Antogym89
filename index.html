@@ -93,7 +93,7 @@
     }
 
     .pt-safe {
-      padding-top: max(12px, calc(env(safe-area-inset-top) + 7px));
+      padding-top: max(8px, calc(env(safe-area-inset-top) + 3px));
     }
     .pb-safe {
       padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -147,20 +147,20 @@
 <body class="bg-oled text-zinc-100 font-sans">
 
   <!-- CABECERA FIJA SUPERIOR (SIN TIEMPO) -->
-  <header class="sticky top-5 z-30 bg-oled border-b border-borderSubtle pt-safe px-3 pb-2.5">
+  <header class="sticky top-2 z-30 bg-oled border-b border-borderSubtle pt-safe px-3 pb-1.5">
     <div class="max-w-[390px] mx-auto flex items-center justify-center">
-      <div class="flex items-center justify-center gap-2.5 min-w-0 max-w-full">
-        <div class="w-9 h-9 rounded-xl bg-neon/15 border border-neon/40 flex items-center justify-center text-neon shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <div class="flex items-center justify-center gap-2 min-w-0 max-w-full">
+        <div class="w-7 h-7 rounded-lg bg-neon/15 border border-neon/40 flex items-center justify-center text-neon shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6.5 4v16"/><path d="M17.5 4v16"/><path d="M12 6.5v11"/>
           </svg>
         </div>
         <div class="min-w-0 text-center">
           <div class="flex items-center justify-center gap-1.5 min-w-0">
-            <h1 class="text-base font-extrabold tracking-tight text-white leading-none shrink-0">GymTrack <span class="text-neon">Pro</span></h1>
+            <h1 class="text-sm font-extrabold tracking-tight text-white leading-none shrink-0">GymTrack <span class="text-neon">Pro</span></h1>
             <span id="session-live-badge" class="hidden text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-neon/20 border border-neon/40 text-neon shrink-0">En curso</span>
           </div>
-          <p id="header-subtitle" class="text-[11px] text-zinc-400 mt-1 font-medium truncate">Modo Gimnasio OLED</p>
+          <p id="header-subtitle" class="text-[10px] text-zinc-400 mt-0.5 font-medium truncate">Modo Gimnasio OLED</p>
         </div>
       </div>
     </div>
