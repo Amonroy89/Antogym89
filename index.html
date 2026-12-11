@@ -7,9 +7,11 @@
 
   <!-- Metaetiquetas Apple iOS Web App (PWA) -->
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="GymTrack Pro">
   <meta name="theme-color" content="#000000">
+  <meta name="screen-orientation" content="portrait">
+  <meta name="x5-orientation" content="portrait">
   <meta name="format-detection" content="telephone=no">
 
   <!-- Icono SVG embebido para pantalla de inicio de iPhone -->
@@ -93,7 +95,26 @@
     }
 
     .pt-safe {
-      padding-top: max(22px, calc(env(safe-area-inset-top) + 16px));
+      padding-top: max(10px, calc(env(safe-area-inset-top) + 6px));
+    }
+    .pb-safe {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .main-scroll-area {
+      padding-bottom: calc(175px + env(safe-area-inset-bottom));
+    }
+
+    @media screen and (orientation: landscape) and (max-width: 932px) and (pointer: coarse) {
+      html {
+        transform: rotate(-90deg);
+        transform-origin: left top;
+        width: 100vh;
+        height: 100vw;
+        overflow-x: hidden;
+        position: fixed;
+        top: 100%;
+        left: 0;
+      }
     }
     .pb-safe {
       padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -147,7 +168,7 @@
 <body class="bg-oled text-zinc-100 font-sans">
 
   <!-- CABECERA SUPERIOR (CON DESPLAZAMIENTO) -->
-  <header class="z-30 bg-oled border-b border-borderSubtle pt-safe px-3 pb-2 mt-1.5">
+  <header class="z-30 bg-oled border-b border-borderSubtle pt-safe px-3 pb-2">
     <div class="max-w-[390px] mx-auto flex items-center justify-center">
       <div class="flex items-center justify-center gap-2 min-w-0 max-w-full">
         <div class="w-7 h-7 rounded-lg bg-neon/15 border border-neon/40 flex items-center justify-center text-neon shrink-0">
@@ -1240,6 +1261,9 @@
 
       function setupDynamicPWA() {
         try {
+          if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === 'function') {
+            window.screen.orientation.lock('portrait').catch(function() {});
+          }
           const svgIcon = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='none' stroke='%2334C759' stroke-width='16'/%3E%3Cg fill='%2334C759'%3E%3Crect x='96' y='176' width='44' height='160' rx='14'/%3E%3Crect x='152' y='136' width='48' height='240' rx='16'/%3E%3Crect x='200' y='236' width='112' height='40' rx='8'/%3E%3Crect x='312' y='136' width='48' height='240' rx='16'/%3E%3Crect x='372' y='176' width='44' height='160' rx='14'/%3E%3C/g%3E%3C/svg%3E";
           const manifest = {
             name: 'GymTrack Pro',
