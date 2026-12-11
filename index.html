@@ -144,6 +144,34 @@
       background: #2c2c2e;
       border-radius: 9999px;
     }
+
+    /* Bloqueo visual en vertical cuando un móvil táctil se gira a horizontal */
+    @media screen and (orientation: landscape) and (hover: none) and (pointer: coarse) and (max-height: 520px) {
+      html {
+        overflow: hidden;
+        background-color: #000000;
+      }
+      body {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vh;
+        height: 100vw;
+        min-height: 100vw;
+        transform-origin: top left;
+        transform: rotate(-90deg) translateX(-100%);
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+      #rest-timer-dock,
+      nav.fixed,
+      #custom-modal {
+        position: fixed;
+        width: 100vh;
+        left: 0;
+        right: auto;
+      }
+    }
   </style>
 </head>
 <body class="bg-oled text-zinc-100 font-sans">
@@ -1242,7 +1270,15 @@
         try {
           if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === 'function') {
             window.screen.orientation.lock('portrait').catch(function() {});
+            window.screen.orientation.lock('portrait-primary').catch(function() {});
           }
+          const lockPortrait = function() {
+            if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === 'function') {
+              window.screen.orientation.lock('portrait').catch(function() {});
+            }
+          };
+          window.addEventListener('orientationchange', lockPortrait);
+          document.addEventListener('click', lockPortrait, { once: true });
           const svgIcon = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='none' stroke='%2334C759' stroke-width='16'/%3E%3Cg fill='%2334C759'%3E%3Crect x='96' y='176' width='44' height='160' rx='14'/%3E%3Crect x='152' y='136' width='48' height='240' rx='16'/%3E%3Crect x='200' y='236' width='112' height='40' rx='8'/%3E%3Crect x='312' y='136' width='48' height='240' rx='16'/%3E%3Crect x='372' y='176' width='44' height='160' rx='14'/%3E%3C/g%3E%3C/svg%3E";
           const manifest = {
             name: 'GymTrack Pro',
