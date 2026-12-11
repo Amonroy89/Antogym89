@@ -95,26 +95,7 @@
     }
 
     .pt-safe {
-      padding-top: max(10px, calc(env(safe-area-inset-top) + 6px));
-    }
-    .pb-safe {
-      padding-bottom: max(10px, env(safe-area-inset-bottom));
-    }
-    .main-scroll-area {
-      padding-bottom: calc(175px + env(safe-area-inset-bottom));
-    }
-
-    @media screen and (orientation: landscape) and (max-width: 932px) and (pointer: coarse) {
-      html {
-        transform: rotate(-90deg);
-        transform-origin: left top;
-        width: 100vh;
-        height: 100vw;
-        overflow-x: hidden;
-        position: fixed;
-        top: 100%;
-        left: 0;
-      }
+      padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
     }
     .pb-safe {
       padding-bottom: max(10px, env(safe-area-inset-bottom));
@@ -167,28 +148,26 @@
 </head>
 <body class="bg-oled text-zinc-100 font-sans">
 
-  <!-- CABECERA SUPERIOR (CON DESPLAZAMIENTO) -->
-  <header class="z-30 bg-oled border-b border-borderSubtle pt-safe px-3 pb-2">
-    <div class="max-w-[390px] mx-auto flex items-center justify-center">
-      <div class="flex items-center justify-center gap-2 min-w-0 max-w-full">
-        <div class="w-7 h-7 rounded-lg bg-neon/15 border border-neon/40 flex items-center justify-center text-neon shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6.5 4v16"/><path d="M17.5 4v16"/><path d="M12 6.5v11"/>
-          </svg>
+  <!-- ENCABEZADO SUPERIOR DESPLAZABLE BAJO LA FRANJA DE DESENFOQUE DE iOS -->
+  <header class="bg-oled pt-safe">
+    <div class="max-w-[390px] mx-auto px-3 py-1.5 flex items-center justify-center gap-2">
+      <div class="w-6 h-6 rounded-lg bg-neon/15 border border-neon/40 flex items-center justify-center text-neon shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6.5 4v16"/><path d="M17.5 4v16"/><path d="M12 6.5v11"/>
+        </svg>
+      </div>
+      <div class="text-center min-w-0">
+        <div class="flex items-center justify-center gap-1.5">
+          <h1 class="text-sm font-extrabold tracking-tight text-white leading-none">GymTrack <span class="text-neon">Pro</span></h1>
+          <span id="session-live-badge" class="hidden text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-neon/20 border border-neon/40 text-neon">En curso</span>
         </div>
-        <div class="min-w-0 text-center">
-          <div class="flex items-center justify-center gap-1.5 min-w-0">
-            <h1 class="text-sm font-extrabold tracking-tight text-white leading-none shrink-0">GymTrack <span class="text-neon">Pro</span></h1>
-            <span id="session-live-badge" class="hidden text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-neon/20 border border-neon/40 text-neon shrink-0">En curso</span>
-          </div>
-          <p id="header-subtitle" class="text-[10px] text-zinc-400 mt-0.5 font-medium truncate">Modo Gimnasio OLED</p>
-        </div>
+        <p id="header-subtitle" class="text-[11px] text-zinc-400 mt-0.5 font-medium truncate">Entrenar</p>
       </div>
     </div>
   </header>
 
   <!-- CONTENEDOR PRINCIPAL -->
-  <main id="app-content" class="max-w-[390px] mx-auto px-3 pt-4 main-scroll-area"></main>
+  <main id="app-content" class="max-w-[390px] mx-auto px-3 pt-1 main-scroll-area"></main>
 
   <!-- DOCK FLOTANTE DE TEMPORIZADOR DE DESCANSO -->
   <div id="rest-timer-dock" class="fixed left-0 right-0 z-30 px-3" style="bottom: calc(68px + env(safe-area-inset-bottom));">
@@ -1577,18 +1556,19 @@
         }
 
         if (state.currentTab === 'workout') {
-          subtitle.textContent = state.activeSession ? state.activeSession.dayName : 'Entrenar';
+          if (subtitle) subtitle.textContent = state.activeSession ? state.activeSession.dayName : 'Entrenar';
           container.innerHTML = renderWorkoutView();
         } else if (state.currentTab === 'routines') {
-          subtitle.textContent = 'Editor Diario de Rutinas';
+          if (subtitle) subtitle.textContent = 'Editor Diario de Rutinas';
           container.innerHTML = renderRoutinesView();
         } else if (state.currentTab === 'progress') {
-          subtitle.textContent = 'Gráficas de Progresión';
+          if (subtitle) subtitle.textContent = 'Gráficas de Progresión';
           container.innerHTML = renderProgressView();
         } else if (state.currentTab === 'history') {
-          subtitle.textContent = `${state.history.length} sesiones guardadas`;
+          if (subtitle) subtitle.textContent = `${state.history.length} sesiones guardadas`;
           container.innerHTML = renderHistoryView();
         }
+
         updateSessionBadge();
       }
 
